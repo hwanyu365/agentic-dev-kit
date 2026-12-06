@@ -24,11 +24,11 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   - `run`: 대상 SW 를 로컬·시험 환경에서 실행해 기능을 구동하는 명령과 관측 방법(로그 위치 등)
   - CLAUDE.md·README·지난 실행 기록 이슈에서 찾고, 없으면 소유자에게 묻는다. 없다고 하면 비워 둔다.
 - 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 기본 브랜치)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
-  - dontAsk 에서는 허용 규칙 밖 호출이 묻지 않고 거부된다 → 파일 편집도 규칙이 있어야 한다.
+  - dontAsk 에서는 허용 규칙 밖 호출이 묻지 않고 거부된다 → 파일 편집도 규칙이 있어야 한다. auto 에서는 규칙 밖 호출을 분류기가 판단한다 → 규칙에 있는 호출은 분류기 없이 바로 실행된다.
   - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
   - 경로 규칙은 파일시스템 절대 경로를 `//` 로 시작하고, Windows 경로는 `/e/01_dev` 같은 POSIX 형태로 쓴다.
   - 쓰기가 가능한 범용 명령(`gh api` 일반, `curl`, `sh -c`, 스크립트 실행기)은 넣지 않는다 → 커밋·merge 게이트 밖 경로가 열린다. 그런 명령이 필요한 단계는 거부되면 건너뛴다 (cycle.md "건너뛰기").
-  - 막지 못하는 범위도 승인 때 함께 보인다: Bash 규칙의 `*` 는 공백도 맞는다 → `git push … <작업 브랜치> <다른 ref>`·`git push origin v1 :main` 처럼 작업 브랜치·`v*` 규칙 뒤에 인자를 더한 push 는 통과한다. 브랜치 보호(PR 로만 merge, force push 금지)가 있으면 그것이 최종 경계이고, 없으면 이 규칙이 유일한 경계다.
+  - 막지 못하는 범위도 승인 때 함께 보인다: Bash 규칙의 `*` 는 공백도 맞는다 → `git push … <작업 브랜치> <다른 ref>`·`git push origin v1 :main` 처럼 작업 브랜치·`v*` 규칙 뒤에 인자를 더한 push 는 통과한다. 브랜치 보호(PR 로만 merge, force push 금지)가 있으면 그것이 최종 경계이고, 없으면 이 규칙이 유일한 경계다. auto 모드로 돌리면 규칙 밖 호출도 분류기가 허용하면 실행된다 → 경계는 규칙·분류기·deny·커밋·merge 게이트다.
 
   | 규칙 | 쓰는 곳 |
   | --- | --- |
@@ -61,7 +61,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   ```
 
 - 소유자에게 안내하고 이 턴을 끝낸다.
-  - 권한 모드를 `dontAsk` 로 바꾼 뒤 `계속` 을 입력하면 실행이 시작된다. 다른 모드에서는 Stop hook 이 이어 가지 않는다 → 승인 프롬프트에서 멈추지 않게 한다.
+  - 권한 모드를 `dontAsk`(CLI) 또는 `auto`(데스크톱 앱 포함)로 둔 뒤 `계속` 을 입력하면 실행이 시작된다. 데스크톱 앱에는 `dontAsk` 가 없다. 다른 모드에서는 Stop hook 이 이어 가지 않는다 → 승인 프롬프트에서 멈추지 않게 한다.
   - 멈추려면 `/adk:auto 종료`. 진행 중인 단계를 정리한 뒤 멈춘다.
 - 다음 턴부터 [cycle.md](cycle.md) 를 따른다.
 
@@ -69,7 +69,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
 
 - 소유자가 지시하면 [cycle.md](cycle.md) "4. 종료" 를 수행한다.
 - `.adk/auto` 의 `rule`·`dir` 줄에 적힌 항목만 settings.local.json 에서 지운다. 원래 있던 항목은 남긴다.
-  - `.claude` 는 보호 경로라 dontAsk 에서는 쓰기가 거부될 수 있다 → 거부되면 지울 항목을 보고에 적고 소유자가 지운다. `.adk/auto` 는 지운다.
+  - `.claude` 는 보호 경로라 dontAsk·auto 에서는 쓰기가 거부될 수 있다 → 거부되면 지울 항목을 보고에 적고 소유자가 지운다. `.adk/auto` 는 지운다.
 
 ## 3. 상태
 
