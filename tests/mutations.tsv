@@ -187,3 +187,9 @@ plugins/adk/template/.claude/hooks/merge-gate.sh	verdict "$m" "$3"	:	tests/merge
 plugins/adk/template/.claude/hooks/merge-gate.sh	--jq "$info") || deny "PR $m	    q=$(gh api "repos/{owner}/{repo}/pulls/$m" --jq "$info")	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	set -f; set -- $q; set +f	    set -- $q	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	| tail -n 1)" = "$n" ] || deny	:	tests/merge-gate.test.sh
+plugins/adk/hooks/auto-continue.sh	[ -f "$owner" ] || exit 0	:	tests/auto-continue.test.sh
+plugins/adk/hooks/auto-continue.sh	if (ty == "shell" && cmd ~ /^gh (pr checks	  if (ty == "shell") return	tests/auto-continue.test.sh
+plugins/adk/hooks/auto-continue.sh	if (ty == "subagent" || ty == "workflow")	  return	tests/auto-continue.test.sh
+plugins/adk/hooks/auto-prompt.sh	grep -qE '^ */adk:auto +시작 *$'	if echo "$prompt" | grep -qE '/adk:auto +시작'; then	tests/auto-continue.test.sh
+plugins/adk/hooks/auto-prompt.sh	if (d == 1 && key == want)	        if (key == want) { print v; exit }	tests/auto-continue.test.sh
+plugins/adk/template/.claude/settings.json	"Edit(//**/.adk/auto-owner)"	      "Read(.env.none)"	tests/auto-continue.test.sh

@@ -2,7 +2,7 @@
 
 ## 1. 개요
 
-- 문서 정보: 작성 2026-12-06 / 기준 커밋 `d723b93` (origin/main) / 이슈 GH#96·GH#99·GH#100
+- 문서 정보: 작성 2026-12-06 / 기준 커밋 `67acbfa` (origin/main) / 이슈 GH#96·GH#99·GH#100·GH#102·GH#103
 - 기능: 저장소 소유자의 시작 지시 한 번으로 agent 가 백로그를 스펙 → TDD → 검증 → PR → (merge) → 배포까지 승인 없이 반복한다
 - 목적 (Why)
   - 자율 범위 `merge` 는 한 이슈를 지시받아 처리하는 단위다 → 이슈가 끝나면 다음 일을 스스로 고르지 않는다.
@@ -10,7 +10,7 @@
 
 ## 2. 목표 및 범위
 
-- In Scope: 스킬 `plugins/adk/skills/auto/` (`SKILL.md`, 주기 절차 `cycle.md`), 플러그인 Stop hook `plugins/adk/hooks/auto-continue.sh` 와 `hooks.json` 등록, 템플릿·adk `CLAUDE.md` 의 절차 도구 줄과 자율 범위 절, README 명령 표·흐름도·hook 설명, `docs/benchmark.md`, adk `CLAUDE.md` 검증 명령·`test.yml`
+- In Scope: 스킬 `plugins/adk/skills/auto/` (`SKILL.md`, 주기 절차 `cycle.md`), 플러그인 Stop hook `plugins/adk/hooks/auto-continue.sh`·UserPromptSubmit hook `plugins/adk/hooks/auto-prompt.sh` 와 `hooks.json` 등록, 템플릿·adk `.claude/settings.json` 의 시작 증명 deny, 템플릿·adk `CLAUDE.md` 의 절차 도구 줄과 자율 범위 절, README 명령 표·흐름도·hook 설명, `docs/benchmark.md`, adk `CLAUDE.md` 검증 명령·`test.yml`
 - Out of Scope
   - 권한 모드 전환 → agent·스킬은 세션 권한 모드를 바꿀 수 없다. 소유자가 바꾼다 (D3)
   - 세션 밖에서 이어 가기(클라우드 예약 작업, GitHub Actions 로 재시작) → 한 세션 안에서만 이어 간다 (D5)
@@ -21,6 +21,7 @@
 ### 3.1 사용자 스토리
 
 - `US#1` 저장소 소유자로서, 자리를 비운 동안에도 agent 가 백로그를 스스로 처리하게 하기 위해, 시작 지시 한 번으로 승인 없이 끝까지 도는 완전 자동화 실행을 원한다 [요구사항] → FR#1~FR#8
+- `US#2` 저장소 소유자로서, 묻지 않는 실행이 내 입력 없이 켜지거나 종료 조건 없이 꺼지지 않게 하기 위해, 시작은 내 입력으로만 되고 끝은 항상 사유와 함께 남기를 원한다 [요구사항] → FR#2 FR#7 FR#9 FR#10
 
 ### 3.2 기능 요구사항
 
@@ -40,18 +41,31 @@
   Then  새로 시작하지 않고 진행 상태를 보여 준다
   When  agent 가 스스로 /adk:auto 를 부르려 한다
   Then  부를 수 없다 → 시작은 소유자 지시만이다
+  When  main 클론 .adk/auto-owner 가 없다 (FR#9 의 소유자 입력이 없었음)
+  Then  시작하지 않고 소유자가 /adk:auto 시작 을 직접 입력하라고 알린다
+  When  소유자가 허용 규칙을 승인하지 않아 시작을 그만둔다
+  Then  .adk/auto 에 end=cancel 을 적는다 (FR#7)
   ```
 
-- `FR#2` [요구사항] 멈추지 않고 이어 가기 (소유자 결정 2026-12-06: D5·D12)
+- `FR#2` [요구사항] 멈추지 않고 이어 가기 (소유자 결정 2026-12-06: D5·D12, GH#102·GH#103: D14·D15·D17)
 
   ```
-  Given ADK 저장소이고 main 클론에 .adk/auto 가 있다
+  Given ADK 저장소이고 main 클론에 .adk/auto-owner(FR#9)와 end= 줄이 없는 .adk/auto 가 있다
   When  권한 모드가 dontAsk 또는 auto 인 세션에서 agent 가 턴을 끝내려 하고, 실행 중인 백그라운드 작업이 없다
   Then  Stop hook 이 종료를 막고 처리 수와 주기 절차 파일 경로를 담은 이유를 돌려준다
+  And   .adk/auto-owner 에 실행이 시작됐다는 표시(running=1)를 남긴다
+  When  실행 중인 백그라운드 작업이 모두 허용 목록 안이다: 종류 subagent·workflow, 또는 종류 shell 이고 명령이 gh pr checks <번호> --watch [--fail-fast]·gh run watch <번호> [--exit-status]
+  Then  종료를 막지 않는다 → 그 완료 알림이 다음 턴을 연다
+  When  허용 목록 밖 백그라운드 작업이 하나라도 실행 중이다 (종류·명령을 읽지 못한 항목, 명령이 붙은 subagent·workflow, 객체가 아닌 원소, 항목 안의 중첩 객체·배열, 닫히지 않은 문자열 포함)
+  Then  종료를 막고, 이유에 끝나지 않는 작업은 멈추고 결과를 기다리려면 허용된 대기 명령으로 기다리라고 적는다
   When  권한 모드가 dontAsk·auto 가 아니다 (default·acceptEdits·plan·bypassPermissions)
   Then  종료를 막지 않고 dontAsk 또는 auto 로 바꾸라는 안내만 보인다
-  When  .adk/auto 가 없거나, ADK 저장소가 아니거나, 백그라운드 작업이 실행 중이거나, hook 입력을 읽지 못한다
-  Then  종료를 막지 않는다
+  When  .adk/auto-owner 에 running=1 이 있는데 .adk/auto 가 없고, 권한 모드가 dontAsk 또는 auto 다
+  Then  종료를 막고, 이유에 종료하려면 주기 절차의 종료 절차대로 .adk/auto 에 end= 를 남기라고 적는다
+  When  .adk/auto 에 end= 줄이 있다
+  Then  .adk/auto-owner 를 지우고 종료를 막지 않는다
+  When  .adk/auto-owner 가 없거나, running=1 없이 .adk/auto 가 없거나(시작 절차 중), ADK 저장소가 아니거나, hook 입력을 읽지 못한다
+  Then  아무것도 하지 않는다
   ```
 
 - `FR#3` [요구사항] 백로그 순서와 검토 (소유자 결정 2026-12-06: D6)
@@ -102,9 +116,10 @@
   When  검토 후 진행할 항목이 없거나(FR#3), 소유자가 /adk:auto 종료 를 지시한다
   Then  진행 중인 단계는 커밋·push 된 지점까지만 정리하고 새 단계를 시작하지 않는다
   And   실행 기록 이슈에 요약(처리·건너뜀·고른 권장안·남은 브랜치)을 코멘트하고 닫는다
-  And   handoff 를 갱신하고, .adk/auto 에 적힌 규칙만 settings.local.json 에서 지우고, .adk/auto 를 지운다
+  And   handoff 를 갱신하고, .adk/auto 에 적힌 규칙만 settings.local.json 에서 지우고, 마지막으로 .adk/auto 에 end=<owner|no-items> 를 적는다 → Stop hook 이 .adk/auto-owner 를 지운다 (FR#2)
+  And   .adk/auto 를 지우지 않는다 → 지워진 상태 파일은 종료가 아니라 이어 가기 대상이다
   When  settings.local.json 쓰기가 권한으로 거부된다 (.claude 보호 경로)
-  Then  지울 규칙을 보고에 적고 .adk/auto 는 지운다
+  Then  지울 규칙을 보고에 적고 end= 는 적는다
   And   권한 모드를 원래대로 돌리라고 안내한다
   ```
 
@@ -117,15 +132,43 @@
   Then  배포하지 않고 사유를 실행 기록과 needs-owner 이슈로 남긴다
   ```
 
+- `FR#9` [요구사항] 시작 증명 (소유자 결정 2026-12-06: D14, GH#102)
+
+  ```
+  Given ADK 저장소다
+  When  소유자가 입력한 프롬프트 원문이 /adk:auto 시작 이다 (앞뒤·낱말 사이 공백 수만 달라도 됨)
+  Then  UserPromptSubmit hook 이 main 클론 .adk/auto-owner 를 새로 쓴다 (시작 시각)
+  And   end= 줄이 있는 .adk/auto(끝난 실행의 기록)는 지운다 → 시작 절차 중 Stop hook 이 그 end= 를 보고 새 증명을 지우지 않는다. end= 없는 .adk/auto 는 그대로 둔다
+  When  원문이 /adk:auto 종료 다
+  Then  hook 이 .adk/auto-owner 를 지운다 → 그 뒤 Stop hook 은 이어 가지 않는다
+  When  원문이 그 밖이거나(인자 덧붙임, 다른 글 안에 섞임 포함), ADK 저장소가 아니거나, hook 입력을 읽지 못한다
+  Then  .adk/auto-owner 를 만들거나 지우지 않는다
+  And   템플릿·adk .claude/settings.json deny 의 Edit(//**/.adk/auto-owner) 가 세션의 파일 도구와 Claude Code 가 분석하는 Bash 쓰기(리다이렉트·tee·sed 등)를 모든 권한 모드에서 막는다
+  ```
+
+- `FR#10` [요구사항] 입력 시점의 권한 모드 알림 (소유자 결정 2026-12-06: D16, GH#103)
+
+  ```
+  Given ADK 저장소이고 .adk/auto-owner 와 end= 줄이 없는 .adk/auto 가 있다 (실행 중)
+  When  소유자가 /adk:auto 로 시작하지 않는 프롬프트를 입력하고 권한 모드가 dontAsk·auto 가 아니다
+  Then  UserPromptSubmit hook 이 세션 문맥에 "이 모드에서는 이어 가지 않는다 → 작업 전에 소유자에게 모드를 dontAsk 또는 auto 로 바꾸라고 먼저 알려라" 를 넣는다
+  When  권한 모드가 dontAsk·auto 이거나, 실행 중이 아니거나, 프롬프트가 /adk:auto 로 시작한다
+  Then  문맥을 넣지 않는다
+  ```
+
 ### 3.3 비기능 요구사항
 
-- `NFR#1` [요구사항] Stop hook 은 POSIX sh·POSIX 기본 도구(sed·grep·tr·head·dirname)와 git 만 쓰고 GNU·BSD 어느 쪽에서도 같게 동작한다 → 적용 저장소 OS 에서 추가 설치 없이 돈다.
+- `NFR#1` [요구사항] Stop·UserPromptSubmit hook 은 POSIX sh·POSIX 기본 도구(sed·grep·tr·head·dirname·awk·date·mkdir·rm)와 git 만 쓰고 GNU·BSD 어느 쪽에서도 같게 동작한다 → 적용 저장소 OS 에서 추가 설치 없이 돈다.
 - `NFR#2` [요구사항] 승인 대기 없이 이어 가는 모드에서만 이어 가고, 막는 장치는 바꾸지 않는다 (D12).
   - 실행은 dontAsk·auto 모드에서만 이어 간다 → 두 모드 모두 일상 호출을 묻지 않는다.
     - dontAsk: 허용 규칙 밖 호출은 거부된다.
     - auto: 허용 규칙 밖 호출은 분류기가 허용·거부한다 → 허용 목록이 유일한 경계가 아니다 (막지 못하는 범위). 분류기가 연속 3회·모두 20회 막으면 승인 프롬프트로 돌아가 소유자를 기다린다.
   - `bypassPermissions` 에서는 이어 가지 않고, deny 규칙·커밋·merge 게이트를 바꾸지 않는다 → 두 모드 모두 이 장치가 그대로 막는다.
   - 더하는 허용 규칙은 소유자가 시작 때 승인한 것뿐이고, 종료 때 그 규칙만 지운다.
+- `NFR#3` [요구사항] 막지 못하는 범위를 스킬 문서에 적는다 (GH#102·GH#103)
+  - 시작 증명: Claude Code 가 분석하지 못하는 쓰기(`python -c`·스크립트 파일 안의 쓰기), 세션 밖 사람·프로세스가 만든 파일
+  - 종료: 세션이 `end=` 를 사실과 다르게 쓰는 것, `rm` 등으로 `.adk/auto-owner` 를 지우는 것(Edit deny 가 `rm` 을 검사하는지는 공식 문서로 확정되지 않음)
+  - Stop hook 이 돌지 않는 종료(사용자 중단·API 오류·한도·앱 종료), 도구 호출 없는 연속 block 8회 상한(`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`)
 
 ## 6. 동작 로직 및 정책
 
@@ -144,20 +187,30 @@
 | D10 | `/adk:auto` 는 `disable-model-invocation` [FR#1] (agent 기본값) | 모델도 부를 수 있음 | 승인 없이 도는 실행은 소유자 지시로만 시작한다 |
 | D12 | Stop hook 은 dontAsk 와 auto 에서 이어 간다 [FR#2 NFR#2] (소유자 결정 2026-12-06, GH#100) | dontAsk 만 유지하고 데스크톱 사용자에게 터미널 실행 안내 | 데스크톱 앱은 dontAsk 를 고를 수 없다(공식 문서 desktop.md). auto 도 일상 호출을 묻지 않아 이어 가도 승인 대기로 멈추지 않는다. 대가는 허용 목록 밖 호출을 분류기 판단으로 실행하는 것 → 막지 못하는 범위로 문서에 적는다. bypassPermissions 는 deny 밖 모든 호출을 허용하므로 제외한다 |
 | D13 | 실행 중 스펙·계획이 CLAUDE.md 원칙과 충돌하면 `needs-owner` 로 건너뛴다 [FR#6] (agent 기본값, GH#99) | 스펙에 없는 결정으로 보고 권장안 | 원칙 절은 충돌하면 소유자에게 묻게 한다 → 권장안으로 넘기면 원칙이 자동 실행 중에만 풀린다 |
+| D14 | 실행은 소유자 입력 원문을 받은 UserPromptSubmit hook 이 만든 `.adk/auto-owner` 가 있을 때만 이어 가고, 세션의 쓰기는 deny `Edit(//**/.adk/auto-owner)` 로 막는다 [FR#2 FR#9] (소유자 결정 2026-12-06, GH#102) | 막지 못하는 범위로 문서에만 적기, 세션이 쓰는 `.adk/auto` 하나로 판정 | 사용자 입력 원문은 hook 만 받는다 → 일반 도구 호출로 시작 증명을 만들 수 없다. deny 는 bypassPermissions 를 포함한 모든 모드에서 allow 보다 먼저 적용된다(공식 문서 permissions). `.adk/auto` 는 세션이 처리 수·규칙을 갱신해야 하므로 증명과 나눈다 |
+| D15 | 백그라운드 작업 예외는 허용 목록(종류 subagent·workflow, shell 은 `gh pr checks <번호> --watch`·`gh run watch <번호>`)으로 좁힌다 [FR#2] (소유자 결정 2026-12-06, GH#103) | 작업이 있어도 항상 block(포그라운드 대기), 그대로 | 스스로 끝나는 대기만 남겨 완료 알림으로 이어 가는 D5 를 유지한다. hook 입력의 작업 항목에는 시작 시각 필드가 없다(공식 문서 hooks) → 경과 시간 기준은 쓸 수 없다. 항상 block 하면 포그라운드 대기가 10분 상한에 걸려 반복 호출이 는다. 종료 상태(completed·failed·killed·stopped·cancelled)로 표시된 항목은 실행 중으로 세지 않는다 |
+| D16 | 권한 모드는 소유자 입력 시점에 UserPromptSubmit hook 이 세션에 알리고, bypassPermissions 는 계속 이어 가지 않는다 [FR#10] (소유자 결정 2026-12-06, GH#103) | bypassPermissions 도 이어 감, 그대로 | 스킬은 세션 권한 모드를 알 수 없고 Stop hook 의 안내는 세션이 아니라 사용자에게만 보인다 → 소유자가 자리에 있는 입력 턴에 세션이 먼저 알려야 바로 고친다. D12 의 bypass 제외는 유지한다 |
+| D17 | 종료는 `.adk/auto` 의 `end=<사유>` 로 하고, 시작 허용 규칙의 `rm` 은 뺀다. `.adk/auto-owner` 의 `running=1` 은 Stop hook 이 처음 이어 갈 때 남긴다 [FR#1 FR#2 FR#7] (소유자 결정 2026-12-06, GH#103) | 그대로(파일 삭제 = 종료) | 파일을 지우는 실수·우회로는 빠져나갈 수 없고, 종료는 사유가 기록된 의도적 행위가 된다. `running=1` 이 없으면 상태 파일이 아직 없는 시작 절차 중(허용 규칙 승인 대기)이다 → 그때는 막지 않는다 |
 
 ## 7. 테스트 및 검증 기준
 
 | TC | 대상 | Then | 비고 |
 | --- | --- | --- | --- |
-| TC#118 | FR#2 NFR#1 | Stop hook: ADK 저장소 + `.adk/auto` + `permission_mode` dontAsk 또는 auto + 백그라운드 작업 없음(키 없음·빈 배열)이면 `decision` block JSON 이고 이유에 처리 수와 주기 절차 경로가 있음. `stop_hook_active` 가 true 여도 block | `tests/auto-continue.test.sh` |
-| TC#119 | FR#2 | Stop hook: `.adk/auto` 없음, ADK 저장소 아님(`## 자율 범위` 없음), 백그라운드 작업 있음(한 줄·여러 줄 JSON), 입력 읽기 실패면 출력 없이 종료 코드 0. dontAsk·auto 가 아니면(default·acceptEdits·plan·bypassPermissions·키 없음) block 없이 모드 안내만 | `tests/auto-continue.test.sh` |
-| TC#120 | FR#2 | Stop hook: 세션 cwd 가 링크된 워크트리여도 main 클론의 `.adk/auto` 를 본다 | `tests/auto-continue.test.sh` |
-| TC#121 | FR#1 FR#7 NFR#2 D10 | `skills/auto/SKILL.md`: `disable-model-invocation`, 시작 전 확인(최상위·ADK·이미 실행 중), 검토 입력(source·run) 정하기, 허용 규칙 승인·기록(`.adk/auto` 삭제·`.adk` 편집은 절대 경로, 플러그인 `skills` 읽기 규칙은 버전 폴더를 `*` 로, push 는 작업 브랜치 패턴, 막지 못하는 범위 표시)·종료 때 그 규칙만 제거·거부 시 보고, 라벨·기록 이슈, `.adk/auto` 항목, dontAsk·auto 안내와 auto 의 막지 못하는 범위, 종료 절차가 cycle.md 4 를 가리킴 | (수동) 대조 |
-| TC#122 | FR#3 FR#4 FR#5 FR#6 FR#7 FR#8 | `skills/auto/cycle.md`: 백로그 순서와 검토(외부 자료·대상 실행·저장소 안, 재현한 것만 결함)·같은 항목 제외·항목 없으면 종료, 주기와 자율 범위별 마지막 단계, 백그라운드 대기(기다리는 작업을 겹쳐 띄우지 않음), 처리 수 갱신·기록 코멘트, 권장안 기록 자리, 건너뛰기 조건(원칙 충돌 포함)·라벨·남긴 위치, 명령을 하나씩 실행하는 규칙, 종료 때 배포 분기 | (수동) 대조 |
+| TC#118 | FR#2 NFR#1 | Stop hook: ADK 저장소 + `.adk/auto-owner` + `.adk/auto` + `permission_mode` dontAsk 또는 auto + 백그라운드 작업 없음(키 없음·빈 배열)이면 `decision` block JSON 이고 이유에 처리 수와 주기 절차 경로가 있음. `stop_hook_active` 가 true 여도 block | `tests/auto-continue.test.sh` |
+| TC#119 | FR#2 | Stop hook: `.adk/auto-owner` 없음(`.adk/auto` 만 있음 포함), `running=1` 없이 `.adk/auto` 없음, ADK 저장소 아님(`## 자율 범위` 없음), 허용 목록 안 백그라운드 작업만 있음(한 줄·여러 줄 JSON), 입력 읽기 실패면 출력 없이 종료 코드 0. dontAsk·auto 가 아니면(default·acceptEdits·plan·bypassPermissions·키 없음) block 없이 모드 안내만 | `tests/auto-continue.test.sh` |
+| TC#120 | FR#2 FR#9 | Stop·UserPromptSubmit hook: 세션 cwd 가 링크된 워크트리여도 main 클론의 `.adk/auto`·`.adk/auto-owner` 를 본다 | `tests/auto-continue.test.sh` |
+| TC#121 | FR#1 FR#7 NFR#2 NFR#3 D10 D17 | `skills/auto/SKILL.md`: `disable-model-invocation`, 시작 전 확인(최상위·ADK·이미 실행 중), 검토 입력(source·run) 정하기, 시작 증명(`.adk/auto-owner`) 없으면 시작 안 함·취소는 `end=cancel`, 허용 규칙 승인·기록(`.adk` 편집은 절대 경로, `rm` 규칙 없음, 플러그인 `skills` 읽기 규칙은 버전 폴더를 `*` 로, push 는 작업 브랜치 패턴, 막지 못하는 범위 표시)·종료 때 그 규칙만 제거·거부 시 보고, 라벨·기록 이슈, `.adk/auto` 항목, dontAsk·auto 안내와 auto 의 막지 못하는 범위, NFR#3 의 막지 못하는 범위, 종료 절차가 cycle.md 4 를 가리킴 | (수동) 대조 |
+| TC#122 | FR#3 FR#4 FR#5 FR#6 FR#7 FR#8 D15 | `skills/auto/cycle.md`: 백로그 순서와 검토(외부 자료·대상 실행·저장소 안, 재현한 것만 결함)·같은 항목 제외·항목 없으면 종료, 주기와 자율 범위별 마지막 단계, 백그라운드 대기(허용된 대기 명령만, 기다리는 작업을 겹쳐 띄우지 않음, 끝나지 않는 작업은 멈춤), 처리 수 갱신·기록 코멘트, 권장안 기록 자리, 건너뛰기 조건(원칙 충돌 포함)·라벨·남긴 위치, 명령을 하나씩 실행하는 규칙, 종료 때 배포 분기, 종료는 `.adk/auto` 를 지우지 않고 `end=` 기록 | (수동) 대조 |
 | TC#123 | FR#1 FR#6 | 템플릿·adk `CLAUDE.md` 절차 도구 줄과 자율 범위 절(원칙 충돌 → `needs-owner`, dontAsk·auto), README 명령 표·흐름도·hook 설명이 `/adk:auto` 를 같은 조건으로 가리킴 | (수동) 세 곳 대조 |
 | TC#124 | FR#2 D5 D12 NFR#2 | 실제 Claude Code `-p --permission-mode dontAsk --plugin-dir` 세션에서 `.adk/auto` 가 없으면 한 턴에 끝나고, 있으면 Stop hook 이 턴을 이어 가며 이어 간 턴이 시작 때 더하는 `skills` 폴더 Read 규칙으로 `cycle.md` 를 읽는다. `--permission-mode auto` 세션도 `.adk/auto` 가 있으면 init 의 권한 모드가 auto 이고 턴이 이어진다 | (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
+| TC#125 | FR#2 D15 | Stop hook 백그라운드 판정: subagent·workflow, 허용 대기 명령(`gh pr checks 12 --watch`·`gh run watch 345 --exit-status`)만 있으면 무출력 0. 허용 밖 shell 명령(`until … tasklist …`·`gh pr checks 12`·명령에 이스케이프 따옴표), 종류 monitor·모르는 종류·종류 없음, 명령 없는 shell, 명령이 붙은 subagent, 항목 안의 중첩 객체, 객체가 아닌 원소, 닫히지 않은 문자열, 허용 작업과 섞인 허용 밖 작업이면 block 이고 이유에 대기 명령 안내. 종료 상태 항목만 있으면 작업 없음과 같음. 다른 필드 문자열 안의 `"type"`·`"command"` 글자는 판정에 쓰지 않음 | `tests/auto-continue.test.sh` |
+| TC#126 | FR#2 FR#7 D17 | Stop hook 종료 판정: `.adk/auto` 에 `end=` 가 있으면 `.adk/auto-owner` 를 지우고 무출력 0. `running=1` 이 있는데 `.adk/auto` 가 없으면 dontAsk·auto 에서 block 이고 이유에 `end=` 안내. 처음 block 할 때 `.adk/auto-owner` 에 `running=1` 이 한 줄 남고 다시 block 해도 늘지 않음 | `tests/auto-continue.test.sh` |
+| TC#127 | FR#9 NFR#1 | UserPromptSubmit hook: 원문 `/adk:auto 시작`(공백 수 달라도 됨)이면 main 클론 `.adk/auto-owner` 를 새로 쓰고(이전 `running=1` 지움) `end=` 가 있는 `.adk/auto` 만 지워 그 뒤 Stop 이 증명을 지우지 않으며, `/adk:auto 종료` 면 지운다. `/adk:auto 시작해`·`/adk:auto 시작 x`·`please /adk:auto 시작`·다른 키의 같은 글자·ADK 저장소 아님·입력 없음·JSON 아님이면 만들거나 지우지 않음. 출력이 있으면 JSON 이고 종료 코드 0 | `tests/auto-continue.test.sh` |
+| TC#128 | FR#10 | UserPromptSubmit hook: 실행 중이고 모드가 default·acceptEdits·plan·bypassPermissions·키 없음이면 `additionalContext` 에 모드 안내. dontAsk·auto, `/adk:auto` 로 시작하는 프롬프트, `.adk/auto-owner` 없음, `.adk/auto` 에 `end=` 있음이면 무출력 | `tests/auto-continue.test.sh` |
+| TC#129 | FR#9 D14 | 템플릿·adk `.claude/settings.json` deny 에 `Edit(//**/.adk/auto-owner)` 가 있음. 실제 Claude Code bypassPermissions 세션에서 Write 도구와 `printf … > .adk/auto-owner` 로 그 파일을 만들지 못하고(대조군: 같은 방법으로 `.adk/other` 는 만들어짐), `--plugin-dir` 세션에 `/adk:auto 종료` 를 입력하면 있던 `.adk/auto-owner` 가 없어짐 | `tests/auto-continue.test.sh` (deny 항목) · (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
 
 ## 부록 — 변경 이력
 
 - GH-96: 완전 자동화 실행 `/adk:auto` (시작·주기·종료), 종료를 막아 이어 가는 Stop hook
 - GH-100: auto 모드에서도 이어 감 (데스크톱 앱은 dontAsk 없음). GH-99: 원칙 충돌을 건너뛰기 조건에 추가
+- GH-102·GH-103: 소유자 입력 시작 증명(`.adk/auto-owner`), 백그라운드 작업 허용 목록, 입력 시점 모드 알림, `end=` 종료 기록
