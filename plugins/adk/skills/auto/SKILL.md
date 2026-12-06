@@ -33,7 +33,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   | 규칙 | 쓰는 곳 |
   | --- | --- |
   | `additionalDirectories`: `<main 클론 상위 절대 경로>` | 워크트리 접근 |
-  | `Read(//<이 스킬 폴더의 상위 skills 폴더 POSIX 경로>/**)` | Stop hook 이 가리키는 `cycle.md` 와 그 안에서 읽는 다른 스킬 → 플러그인 폴더는 작업 디렉터리 밖이라 규칙 없이는 거부된다. 플러그인을 갱신하면 경로가 바뀌므로 실행 중에는 갱신하지 않는다 |
+  | `Read(//<이 스킬 폴더의 상위 skills 폴더 POSIX 경로, 버전 폴더는 *>/**)` | Stop hook 이 가리키는 `cycle.md` 와 그 안에서 읽는 다른 스킬 → 플러그인 폴더는 작업 디렉터리 밖이라 규칙 없이는 거부된다. 설치 경로의 버전 폴더(`…/adk/0.27.0/skills`)는 `*` 로 쓴다 → 플러그인을 갱신해도 규칙이 맞는다 |
   | `Edit(//<main 클론 POSIX 경로>/.adk/**)` | `.adk/auto`·handoff 갱신 → `/` 하나로 시작하는 규칙은 설정 파일 위치 기준이라 `.claude/` 안에 두면 `.claude/.adk` 를 가리킨다 |
   | `Bash(rm <main 클론 절대 경로>/.adk/auto)` | 종료 때 `.adk/auto` 삭제 (인자 없는 정확 일치) → 지우지 못하면 Stop hook 이 계속 이어 간다 |
   | `Edit(//<상위 POSIX 경로>/<project>-GH-*/**)` | 워크트리 안 편집 |
@@ -61,7 +61,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   ```
 
 - 소유자에게 안내하고 이 턴을 끝낸다.
-  - 권한 모드를 `dontAsk`(CLI) 또는 `auto`(데스크톱 앱 포함)로 둔 뒤 `계속` 을 입력하면 실행이 시작된다. 데스크톱 앱에는 `dontAsk` 가 없다. 다른 모드에서는 Stop hook 이 이어 가지 않는다 → 승인 프롬프트에서 멈추지 않게 한다.
+  - 권한 모드를 `dontAsk`(CLI) 또는 `auto`(데스크톱 앱 포함)로 둔 뒤 `계속` 을 입력하면 실행이 시작된다. 데스크톱 앱에는 `dontAsk` 가 없다. 다른 모드에서는 Stop hook 이 이어 가지 않는다 → 승인 프롬프트에서 멈추지 않게 한다. `bypassPermissions`(권한 무시)로 열린 세션도 `auto` 로 낮춘다 → deny 밖 모든 호출을 허용하는 모드에서는 이어 가지 않는다.
   - 멈추려면 `/adk:auto 종료`. 진행 중인 단계를 정리한 뒤 멈춘다.
 - 다음 턴부터 [cycle.md](cycle.md) 를 따른다.
 
