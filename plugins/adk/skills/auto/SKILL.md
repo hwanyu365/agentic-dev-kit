@@ -34,7 +34,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   | --- | --- |
   | `additionalDirectories`: `<main 클론 상위 절대 경로>` | 워크트리 접근 |
   | `Read(//<이 스킬 폴더의 상위 skills 폴더 POSIX 경로>/**)` | Stop hook 이 가리키는 `cycle.md` 와 그 안에서 읽는 다른 스킬 → 플러그인 폴더는 작업 디렉터리 밖이라 규칙 없이는 거부된다. 플러그인을 갱신하면 경로가 바뀌므로 실행 중에는 갱신하지 않는다 |
-  | `Edit(/.adk/**)` | `.adk/auto`·handoff 갱신 |
+  | `Edit(//<main 클론 POSIX 경로>/.adk/**)` | `.adk/auto`·handoff 갱신 → `/` 하나로 시작하는 규칙은 설정 파일 위치 기준이라 `.claude/` 안에 두면 `.claude/.adk` 를 가리킨다 |
   | `Bash(rm <main 클론 절대 경로>/.adk/auto)` | 종료 때 `.adk/auto` 삭제 (인자 없는 정확 일치) → 지우지 못하면 Stop hook 이 계속 이어 간다 |
   | `Edit(//<상위 POSIX 경로>/<project>-GH-*/**)` | 워크트리 안 편집 |
   | `Bash(git fetch:*)`, `Bash(git pull --ff-only:*)` | 동기화 |
