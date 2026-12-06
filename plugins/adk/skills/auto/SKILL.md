@@ -28,18 +28,21 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
   - 경로 규칙은 파일시스템 절대 경로를 `//` 로 시작하고, Windows 경로는 `/e/01_dev` 같은 POSIX 형태로 쓴다.
   - 쓰기가 가능한 범용 명령(`gh api` 일반, `curl`, `sh -c`, 스크립트 실행기)은 넣지 않는다 → 커밋·merge 게이트 밖 경로가 열린다. 그런 명령이 필요한 단계는 거부되면 건너뛴다 (cycle.md "건너뛰기").
+  - 막지 못하는 범위도 승인 때 함께 보인다: Bash 규칙의 `*` 는 공백도 맞는다 → `git push … <작업 브랜치> <다른 ref>` 처럼 뒤에 인자를 더한 push 는 통과한다. 브랜치 보호(PR 로만 merge, force push 금지)가 있으면 그것이 최종 경계이고, 없으면 이 규칙이 유일한 경계다.
 
   | 규칙 | 쓰는 곳 |
   | --- | --- |
   | `additionalDirectories`: `<main 클론 상위 절대 경로>` | 워크트리 접근 |
+  | `Read(//<이 스킬 폴더의 상위 skills 폴더 POSIX 경로>/**)` | Stop hook 이 가리키는 `cycle.md` 와 그 안에서 읽는 다른 스킬 → 플러그인 폴더는 작업 디렉터리 밖이라 규칙 없이는 거부된다. 플러그인을 갱신하면 경로가 바뀌므로 실행 중에는 갱신하지 않는다 |
   | `Edit(/.adk/**)` | `.adk/auto`·handoff 갱신 |
   | `Bash(rm <main 클론 절대 경로>/.adk/auto)` | 종료 때 `.adk/auto` 삭제 (인자 없는 정확 일치) → 지우지 못하면 Stop hook 이 계속 이어 간다 |
   | `Edit(//<상위 POSIX 경로>/<project>-GH-*/**)` | 워크트리 안 편집 |
-  | `Bash(git fetch:*)`, `Bash(git pull --ff-only:*)`, `Bash(git push:*)`, `Bash(git branch -d:*)`, `Bash(git branch -D:*)` | 동기화·push·정리 |
+  | `Bash(git fetch:*)`, `Bash(git pull --ff-only:*)` | 동기화 |
+  | `Bash(git push -u origin */GH-*)`, `Bash(git push origin */GH-*)`, `Bash(git push --force-with-lease origin */GH-*)`, `Bash(git push origin --delete */GH-*)`, `Bash(git branch -d */GH-*)`, `Bash(git branch -D */GH-*)` | 작업 브랜치 push·정리 (CLAUDE.md GIT 절의 브랜치 이름) |
   | `Bash(gh issue create:*)`, `Bash(gh issue comment:*)`, `Bash(gh issue edit:*)`, `Bash(gh issue close:*)`, `Bash(gh label create:*)` | 이슈·기록·라벨 |
   | `Bash(gh pr edit:*)`, `Bash(gh run watch:*)`, `Bash(gh run rerun:*)` | PR 본문 갱신·CI 대기 |
   | `Bash(gh api repos/<owner>/<repo>/branches/<base>/protection)`, `Bash(gh api repos/<owner>/<repo>/rules/branches/<base>)` | ship 3-5 조회 (인자 없는 정확 일치) |
-  | `Bash(git tag v*)`, `Bash(gh release edit:*)` | 종료 때 배포 (CLAUDE.md 에 배포 절이 없을 때만) |
+  | `Bash(git tag v*)`, `Bash(git push origin v*)`, `Bash(gh release edit:*)` | 종료 때 배포 (CLAUDE.md 에 배포 절이 없을 때만) |
   | `WebFetch(domain:<source 의 도메인>)`, `run` 의 명령 | 검토의 외부 자료 읽기·대상 실행 |
 
 - 라벨 `auto-run`·`auto`·`needs-owner` 가 없으면 만든다.
