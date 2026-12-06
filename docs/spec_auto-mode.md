@@ -152,10 +152,10 @@
 | TC#118 | FR#2 NFR#1 | Stop hook: ADK 저장소 + `.adk/auto` + `permission_mode` dontAsk 또는 auto + 백그라운드 작업 없음(키 없음·빈 배열)이면 `decision` block JSON 이고 이유에 처리 수와 주기 절차 경로가 있음. `stop_hook_active` 가 true 여도 block | `tests/auto-continue.test.sh` |
 | TC#119 | FR#2 | Stop hook: `.adk/auto` 없음, ADK 저장소 아님(`## 자율 범위` 없음), 백그라운드 작업 있음(한 줄·여러 줄 JSON), 입력 읽기 실패면 출력 없이 종료 코드 0. dontAsk·auto 가 아니면(default·acceptEdits·plan·bypassPermissions·키 없음) block 없이 모드 안내만 | `tests/auto-continue.test.sh` |
 | TC#120 | FR#2 | Stop hook: 세션 cwd 가 링크된 워크트리여도 main 클론의 `.adk/auto` 를 본다 | `tests/auto-continue.test.sh` |
-| TC#121 | FR#1 FR#7 NFR#2 D10 | `skills/auto/SKILL.md`: `disable-model-invocation`, 시작 전 확인(최상위·ADK·이미 실행 중), 검토 입력(source·run) 정하기, 허용 규칙 승인·기록(`.adk/auto` 삭제·`.adk` 편집은 절대 경로, 플러그인 `skills` 읽기 규칙은 버전 폴더를 `*` 로,  push 는 작업 브랜치 패턴, 막지 못하는 범위 표시)·종료 때 그 규칙만 제거·거부 시 보고, 라벨·기록 이슈, `.adk/auto` 항목, dontAsk·auto 안내와 auto 의 막지 못하는 범위, 종료 절차가 cycle.md 4 를 가리킴 | (수동) 대조 |
+| TC#121 | FR#1 FR#7 NFR#2 D10 | `skills/auto/SKILL.md`: `disable-model-invocation`, 시작 전 확인(최상위·ADK·이미 실행 중), 검토 입력(source·run) 정하기, 허용 규칙 승인·기록(`.adk/auto` 삭제·`.adk` 편집은 절대 경로, 플러그인 `skills` 읽기 규칙은 버전 폴더를 `*` 로, push 는 작업 브랜치 패턴, 막지 못하는 범위 표시)·종료 때 그 규칙만 제거·거부 시 보고, 라벨·기록 이슈, `.adk/auto` 항목, dontAsk·auto 안내와 auto 의 막지 못하는 범위, 종료 절차가 cycle.md 4 를 가리킴 | (수동) 대조 |
 | TC#122 | FR#3 FR#4 FR#5 FR#6 FR#7 FR#8 | `skills/auto/cycle.md`: 백로그 순서와 검토(외부 자료·대상 실행·저장소 안, 재현한 것만 결함)·같은 항목 제외·항목 없으면 종료, 주기와 자율 범위별 마지막 단계, 백그라운드 대기(기다리는 작업을 겹쳐 띄우지 않음), 처리 수 갱신·기록 코멘트, 권장안 기록 자리, 건너뛰기 조건(원칙 충돌 포함)·라벨·남긴 위치, 명령을 하나씩 실행하는 규칙, 종료 때 배포 분기 | (수동) 대조 |
 | TC#123 | FR#1 FR#6 | 템플릿·adk `CLAUDE.md` 절차 도구 줄과 자율 범위 절(원칙 충돌 → `needs-owner`, dontAsk·auto), README 명령 표·흐름도·hook 설명이 `/adk:auto` 를 같은 조건으로 가리킴 | (수동) 세 곳 대조 |
-| TC#124 | FR#2 D5 NFR#2 | 실제 Claude Code `-p --permission-mode dontAsk --plugin-dir` 세션에서 `.adk/auto` 가 없으면 한 턴에 끝나고, 있으면 Stop hook 이 턴을 이어 가며 이어 간 턴이 시작 때 더하는 `skills` 폴더 Read 규칙으로 `cycle.md` 를 읽는다 | (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
+| TC#124 | FR#2 D5 D12 NFR#2 | 실제 Claude Code `-p --permission-mode dontAsk --plugin-dir` 세션에서 `.adk/auto` 가 없으면 한 턴에 끝나고, 있으면 Stop hook 이 턴을 이어 가며 이어 간 턴이 시작 때 더하는 `skills` 폴더 Read 규칙으로 `cycle.md` 를 읽는다. `--permission-mode auto` 세션도 `.adk/auto` 가 있으면 init 의 권한 모드가 auto 이고 턴이 이어진다 | (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
 
 ## 부록 — 변경 이력
 

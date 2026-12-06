@@ -58,19 +58,22 @@ else
   ng "trust 시나리오는 GitHub Actions 에서만 돈다"
 fi
 
-# TC#124 완전 자동화 실행: dontAsk 세션에서 .adk/auto 가 있을 때만 Stop hook 이 턴을 잇고, 이어 간 턴이 /adk:auto 시작 때 더하는 Read 규칙으로 플러그인의 cycle.md 를 읽는다
+# TC#124 완전 자동화 실행: dontAsk·auto 세션에서 .adk/auto 가 있을 때만 Stop hook 이 턴을 잇고, 이어 간 턴이 /adk:auto 시작 때 더하는 Read 규칙으로 플러그인의 cycle.md 를 읽는다
 sk=$(cd "$A/plugins/adk/skills" && pwd -P)
 printf '{"permissions":{"allow":["Read(/%s/**)"]}}\n' "$sk" > "$w/auto.json"
-au() { CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=2 "$CLAUDE" -p "$1" --permission-mode dontAsk --plugin-dir "$A/plugins/adk" --settings "$w/auto.json" --output-format stream-json --verbose </dev/null >"$w/auto.$2.jsonl" 2>"$w/auto.$2.err"; }
+au() { CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=2 "$CLAUDE" -p "$1" --permission-mode "${3:-dontAsk}" --plugin-dir "$A/plugins/adk" --settings "$w/auto.json" --output-format stream-json --verbose </dev/null >"$w/auto.$2.jsonl" 2>"$w/auto.$2.err"; }
 turns() { jq -r 'select(.type=="result") | .num_turns' "$w/auto.$1.jsonl" 2>/dev/null; }
 au "Reply with the single word OK." off
 [ "$(turns off)" = 1 ] && ok ".adk/auto 가 없으면 dontAsk 세션이 한 턴에 끝남 (대조군)" || ng ".adk/auto 가 없는데 턴이 이어짐: num_turns=$(turns off)"
 mkdir -p .adk && printf 'done=0\nissue=1\n' > .adk/auto
 au "Reply with the single word OK. If a stop hook reason tells you to continue, use the Read tool once on the file path it names, reply with the first line of that file, then stop." on
+au "Reply with the single word OK." auto auto
 rm -f .adk/auto
 [ "$(turns on)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 dontAsk 세션의 턴을 이음" || ng ".adk/auto 가 있는데 턴이 이어지지 않음: num_turns=$(turns on)"
 jq -e 'select(.type=="user") | .message.content[]? | select(.type=="tool_result" and (.is_error | not)) | .content | tostring | test("/adk:auto 주기")' "$w/auto.on.jsonl" >/dev/null 2>&1 \
   && ok "이어 간 턴이 skills 폴더 Read 규칙으로 cycle.md 를 읽음" || ng "이어 간 턴이 cycle.md 를 읽지 못함"
+mode=$(jq -r 'select(.type=="system" and .subtype=="init") | .permissionMode' "$w/auto.auto.jsonl" 2>/dev/null)
+[ "$mode" = auto ] && [ "$(turns auto)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 auto 세션의 턴을 이음" || ng "auto 세션의 턴이 이어지지 않음: permissionMode=$mode num_turns=$(turns auto)"
 
 # 2. 시험 저장소: 렌더 결과를 main 에 두고 시험 PR 에서 리뷰가 head 마다 요약을 남기는지
 export GH_TOKEN=$ADK_TEST_TOKEN
