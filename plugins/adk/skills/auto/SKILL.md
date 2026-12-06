@@ -38,6 +38,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   | `Bash(rm <main 클론 절대 경로>/.adk/auto)` | 종료 때 `.adk/auto` 삭제 (인자 없는 정확 일치) → 지우지 못하면 Stop hook 이 계속 이어 간다 |
   | `Edit(//<상위 POSIX 경로>/<project>-GH-*/**)` | 워크트리 안 편집 |
   | `Bash(git fetch:*)`, `Bash(git pull --ff-only:*)` | 동기화 |
+  | `Bash(sh .github/spec-trace.sh:*)` | `/adk:spec` 4 의 추적성 점검 |
   | `Bash(git push -u origin */GH-*)`, `Bash(git push origin */GH-*)`, `Bash(git push --force-with-lease origin */GH-*)`, `Bash(git push origin --delete */GH-*)`, `Bash(git branch -d */GH-*)`, `Bash(git branch -D */GH-*)` | 작업 브랜치 push·정리 (CLAUDE.md GIT 절의 브랜치 이름) |
   | `Bash(gh issue create:*)`, `Bash(gh issue comment:*)`, `Bash(gh issue edit:*)`, `Bash(gh issue close:*)`, `Bash(gh label create:*)` | 이슈·기록·라벨 |
   | `Bash(gh pr edit:*)`, `Bash(gh run watch:*)`, `Bash(gh run rerun:*)` | PR 본문 갱신·CI 대기 |
