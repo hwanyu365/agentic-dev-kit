@@ -28,7 +28,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
   - 경로 규칙은 파일시스템 절대 경로를 `//` 로 시작하고, Windows 경로는 `/e/01_dev` 같은 POSIX 형태로 쓴다.
   - 쓰기가 가능한 범용 명령(`gh api` 일반, `curl`, `sh -c`, 스크립트 실행기)은 넣지 않는다 → 커밋·merge 게이트 밖 경로가 열린다. 그런 명령이 필요한 단계는 거부되면 건너뛴다 (cycle.md "건너뛰기").
-  - 막지 못하는 범위도 승인 때 함께 보인다: Bash 규칙의 `*` 는 공백도 맞는다 → `git push … <작업 브랜치> <다른 ref>` 처럼 뒤에 인자를 더한 push 는 통과한다. 브랜치 보호(PR 로만 merge, force push 금지)가 있으면 그것이 최종 경계이고, 없으면 이 규칙이 유일한 경계다.
+  - 막지 못하는 범위도 승인 때 함께 보인다: Bash 규칙의 `*` 는 공백도 맞는다 → `git push … <작업 브랜치> <다른 ref>`·`git push origin v1 :main` 처럼 작업 브랜치·`v*` 규칙 뒤에 인자를 더한 push 는 통과한다. 브랜치 보호(PR 로만 merge, force push 금지)가 있으면 그것이 최종 경계이고, 없으면 이 규칙이 유일한 경계다.
 
   | 규칙 | 쓰는 곳 |
   | --- | --- |
