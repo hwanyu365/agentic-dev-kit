@@ -22,7 +22,7 @@ claude plugin install adk@agentic-dev-kit
 - The plugin name is `adk` and its commands are `/adk:*`
 - Update: `claude plugin marketplace update agentic-dev-kit` → `claude plugin update adk@agentic-dev-kit` (auto-update is off by default)
   - Updating only the plugin leaves the scaffold (hooks, CI, CLAUDE.md) in already-adopted repositories unchanged → align it with `/adk:init --update` in that repository
-- Plugin hooks: on session start, inject the main clone's `.adk/handoff.md` into context; restrict the Bash of the two agents below to query commands; check the return format of `adk:reviewer`; and on context compaction, keep progress state (issues, review items, owner decisions) in the summary
+- Plugin hooks: on session start, inject the main clone's `.adk/handoff.md` into context; restrict the Bash of the two agents below to query commands; check the return format of `adk:reviewer`; on context compaction, keep progress state (issues, review items, owner decisions) in the summary; and during a `/adk:auto` run in a `dontAsk` session, block the turn from ending so the run continues (not while background tasks are running)
 - Plugin agents: `adk:reviewer` (local review), `adk:spec-verifier` (spec cross-check)
   - They have no editing tools (Edit, Write), and their Bash is restricted to an allowlist by a hook: only git/gh queries, read tools, and the repository's self-checks and verification wrapper pass
   - Decisions are made on the words the shell actually passes (with quotes and backslashes resolved). Commands outside the list, expansions (`$`, braces, globs), substitutions, parentheses, file redirection and shell wrapping are all blocked
@@ -43,6 +43,7 @@ flowchart LR
   P -->|autonomy pr| R["ready → report → /adk:watch: address teammate review → approval → squash merge"]
   P -->|autonomy merge| M[ready → squash merge]
   R & M --> L["/adk:release"]
+  A["/adk:auto"] -.->|"loops: backlog → review → new issues, until nothing is left"| S
 ```
 
 | Command | What it does |
@@ -55,6 +56,7 @@ flowchart LR
 | `/adk:ship` | Commit (local review before push when review is `local`) → draft PR (PRs that depend on another open PR are stacked with `gh stack`; stacks merge with `gh stack merge`) → investigate and address CI and reviews → file follow-up issues → turn repeated comments into rule-making issues → stop decision (up to 2 re-review rounds for B and S; mergeable when only Nits remain) → ready → with autonomy `pr`, confirm review requests and report; with `merge`, squash merge |
 | `/adk:watch <PR>` | Watches a ready PR under autonomy `pr` (stacked PRs merge with `gh stack merge`; when new comments arrive after the whole stack is approved, reports the two options: restack and re-approve, or merge first and handle the rest in one follow-up PR); on start, first handles reviews and comments posted since the last review response comment → investigates and addresses teammate reviews (amend, push) → replies to and resolves threads → requests re-review → squash merge after approval of the current head. Stops and reports on comments that call for PRD or spec changes |
 | `/adk:deps [PR]` | Checks Dependabot PR eligibility (author, signature, patch/minor; if off, `@dependabot recreate` or `rebase`) → CI → local subagent review → summary comment → with autonomy `merge`, squash merge when Blocking and Should Fix are 0; with `pr`, report. Majors are reported after review |
+| `/adk:auto` | Fully automated run, started only by the owner. On start, gets the allow rules the run needs approved once, opens an `auto-run` record issue and asks the owner to switch to the `dontAsk` permission mode. Then repeats without asking: Dependabot PRs and open issues oldest first → when the backlog is empty, reviews for new features, improvements and defects (the target platform's manuals, API docs and release notes; running the target software to exercise the built features; the repository itself) and files them as `auto` issues → each issue goes `/adk:spec` → `/adk:ship` (last step per autonomy scope). Decisions not in the spec take the recommended option and are recorded; costs, cloud console, IAM, Secrets, production environment or data, autonomy scope or maturity changes, PRs the owner must merge, permission denials, 3 failed attempts on one TC and Blocking or Should Fix left after the review rounds are labeled `needs-owner` and skipped. Stops when a review finds nothing to do or on `/adk:auto 종료`, releases once if anything merged, and removes the rules it added |
 | `/adk:release <version>` | Checks TCs without automated tests → tag → checks the release workflow → post-release checklist |
 | `/adk:handoff` | Records current state in the main clone's `.adk/handoff.md` |
 
@@ -90,7 +92,7 @@ flowchart LR
 | `pr` (default) | Repositories with teammate review. Addresses reviews and CI up to ready. Responding to teammate reviews and merging happen after running `/adk:watch` |
 | `merge` | Repositories without teammate review. Up to addressing reviews and squash merge |
 
-Either way, decisions not in the spec, costs, cloud and Secrets, production data, and changes to autonomy scope or maturity are asked first.
+Either way, decisions not in the spec, costs, cloud and Secrets, production data, and changes to autonomy scope or maturity are asked first. During a `/adk:auto` run nothing is asked: decisions take the recommended option and are recorded, and the other cases are skipped as `needs-owner` issues.
 
 ## Repository structure
 
@@ -100,7 +102,7 @@ plugins/adk/
   .claude-plugin/plugin.json
   skills/<command>/SKILL.md
   agents/                         # read-only review and spec cross-check agents
-  hooks/                          # handoff injection, blocking remote writes by read-only agents, review format check, items kept on compaction
+  hooks/                          # handoff injection, blocking remote writes by read-only agents, review format check, items kept on compaction, continuing a /adk:auto run
   template/                       # project scaffold copied by /adk:init
 docs/benchmark.md
 ```

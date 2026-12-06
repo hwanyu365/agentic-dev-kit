@@ -1,0 +1,72 @@
+---
+name: auto
+description: 저장소 소유자가 자리를 비우는 동안 백로그와 검토로 찾은 개선·신규 기능을 묻지 않고 spec → ship 으로 반복 처리하는 완전 자동화 실행을 시작·종료한다. 소유자가 /adk:auto 시작 또는 종료를 지시했을 때 쓴다.
+argument-hint: "시작 | 종료 | 상태"
+disable-model-invocation: true
+---
+
+# /adk:auto
+
+실행 상태는 main 클론의 `.adk/auto` 하나다 → 있으면 실행 중이다. 주기 절차는 [cycle.md](cycle.md) 이고, 실행 중에는 플러그인 Stop hook 이 턴 종료를 막고 그 파일을 가리킨다.
+main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")`
+
+## 0. 전제
+
+- `CLAUDE.md` 에 `## 자율 범위` 절이 없으면 ADK 저장소가 아니다. 진행하지 않고 알린다.
+- 세션 위치에서 `git rev-parse --show-prefix` 가 성공하고 출력이 비어 있고, 그 위치가 main 클론이어야 한다 → 아니면 시작하지 않고 알린다 (CLAUDE.md 원칙 "세션은 저장소 최상위에서 연다").
+- 자율 범위는 `pr`·`merge` 모두 된다. 이슈마다 마지막 단계가 그 값대로다.
+
+## 1. 시작
+
+- `.adk/auto` 가 이미 있으면 새로 시작하지 않고 3 의 상태를 보여 준다.
+- 검토 입력을 정한다 → 백로그가 비었을 때 검토가 저장소 밖까지 본다 ([cycle.md](cycle.md) "2. 검토").
+  - `source`: 대상 플랫폼·도메인의 매뉴얼·API 문서·업데이트 기록 URL 또는 경로
+  - `run`: 대상 SW 를 로컬·시험 환경에서 실행해 기능을 구동하는 명령과 관측 방법(로그 위치 등)
+  - CLAUDE.md·README·지난 실행 기록 이슈에서 찾고, 없으면 소유자에게 묻는다. 없다고 하면 비워 둔다.
+- 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 기본 브랜치)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
+  - dontAsk 에서는 허용 규칙 밖 호출이 묻지 않고 거부된다 → 파일 편집도 규칙이 있어야 한다.
+  - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
+  - 경로 규칙은 파일시스템 절대 경로를 `//` 로 시작하고, Windows 경로는 `/e/01_dev` 같은 POSIX 형태로 쓴다.
+  - 쓰기가 가능한 범용 명령(`gh api` 일반, `curl`, `sh -c`, 스크립트 실행기)은 넣지 않는다 → 커밋·merge 게이트 밖 경로가 열린다. 그런 명령이 필요한 단계는 거부되면 건너뛴다 (cycle.md "건너뛰기").
+
+  | 규칙 | 쓰는 곳 |
+  | --- | --- |
+  | `additionalDirectories`: `<main 클론 상위 절대 경로>` | 워크트리 접근 |
+  | `Edit(/.adk/**)` | `.adk/auto`·handoff 갱신 |
+  | `Bash(rm <main 클론 절대 경로>/.adk/auto)` | 종료 때 `.adk/auto` 삭제 (인자 없는 정확 일치) → 지우지 못하면 Stop hook 이 계속 이어 간다 |
+  | `Edit(//<상위 POSIX 경로>/<project>-GH-*/**)` | 워크트리 안 편집 |
+  | `Bash(git fetch:*)`, `Bash(git pull --ff-only:*)`, `Bash(git push:*)`, `Bash(git branch -d:*)`, `Bash(git branch -D:*)` | 동기화·push·정리 |
+  | `Bash(gh issue create:*)`, `Bash(gh issue comment:*)`, `Bash(gh issue edit:*)`, `Bash(gh issue close:*)`, `Bash(gh label create:*)` | 이슈·기록·라벨 |
+  | `Bash(gh pr edit:*)`, `Bash(gh run watch:*)`, `Bash(gh run rerun:*)` | PR 본문 갱신·CI 대기 |
+  | `Bash(gh api repos/<owner>/<repo>/branches/<base>/protection)`, `Bash(gh api repos/<owner>/<repo>/rules/branches/<base>)` | ship 3-5 조회 (인자 없는 정확 일치) |
+  | `Bash(git tag v*)`, `Bash(gh release edit:*)` | 종료 때 배포 (CLAUDE.md 에 배포 절이 없을 때만) |
+  | `WebFetch(domain:<source 의 도메인>)`, `run` 의 명령 | 검토의 외부 자료 읽기·대상 실행 |
+
+- 라벨 `auto-run`·`auto`·`needs-owner` 가 없으면 만든다.
+- 실행 기록 이슈를 만든다: 제목 `완전 자동화 실행 {YYYY-MM-DD}`, 라벨 `auto-run`, 본문에 시작 시각·자율 범위·더한 규칙·종료 조건(검토 후 진행할 항목 없음 또는 소유자 종료 지시).
+- main 클론 `.adk/auto` 를 쓴다. 한 줄에 `키=값` 하나다.
+
+  ```
+  done=0
+  issue=<기록 이슈 번호>
+  started=<YYYY-MM-DD HH:mm>
+  source=<검토 자료 하나>    # 자료마다 한 줄, 없으면 줄 없음
+  run=<대상 실행 방법>
+  rule=<더한 규칙 하나>      # 더한 규칙마다 한 줄
+  dir=<더한 additionalDirectories 하나>
+  ```
+
+- 소유자에게 안내하고 이 턴을 끝낸다.
+  - 권한 모드를 `dontAsk` 로 바꾼 뒤 `계속` 을 입력하면 실행이 시작된다. 다른 모드에서는 Stop hook 이 이어 가지 않는다 → 승인 프롬프트에서 멈추지 않게 한다.
+  - 멈추려면 `/adk:auto 종료`. 진행 중인 단계를 정리한 뒤 멈춘다.
+- 다음 턴부터 [cycle.md](cycle.md) 를 따른다.
+
+## 2. 종료
+
+- 소유자가 지시하면 [cycle.md](cycle.md) "4. 종료" 를 수행한다.
+- `.adk/auto` 의 `rule`·`dir` 줄에 적힌 항목만 settings.local.json 에서 지운다. 원래 있던 항목은 남긴다.
+  - `.claude` 는 보호 경로라 dontAsk 에서는 쓰기가 거부될 수 있다 → 거부되면 지울 항목을 보고에 적고 소유자가 지운다. `.adk/auto` 는 지운다.
+
+## 3. 상태
+
+- `.adk/auto` 의 `done`·`started`·기록 이슈 링크, 진행 중인 이슈·브랜치·PR, `needs-owner` 로 건너뛴 이슈를 조회해 결론부터 보고한다.
