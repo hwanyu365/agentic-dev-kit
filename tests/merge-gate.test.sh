@@ -297,4 +297,33 @@ base; printf '{"number":8,"pull_requests":[]}' > "$fx/stack-8.json"; sj 2 8 "PR 
 base; rm "$fx/pull-11.json"; sj 2 12 "스택 아래 PR 조회 실패"
 base; stack 7 12 11 13; sj 2 12 "스택 순서가 position 과 어긋남"
 base; pull 11 1 open null 'dependabot[bot]'; : > "$r/repo/dependabott"; sj 2 12 "작성자 글자가 저장소 파일 이름으로 펼쳐지지 않음"; rm -f "$r/repo/dependabott"
+# TC#130 merge 방식은 저장소 CLAUDE.md 의 머지 방식 줄 하나다 → 그 방식의 플래그만 받는다
+mr="$r/method"; rm -rf "$mr"; mkdir -p "$mr" && git -C "$mr" init -q || { echo "FAIL TC#130 저장소 준비"; exit 1; }
+tm() { # CLAUDE.md 내용(- 면 파일 없음) 기대값 명령
+  rm -f "$mr/CLAUDE.md"; [ "$1" = - ] || printf '%b' "$1" > "$mr/CLAUDE.md"
+  got=$(cd "$mr" && printf '{"tool_input":{"command":"%s"}}' "$3" | sh "$g" --parse 2>&1); rc=$?
+  if [ "$2" = deny ]; then [ $rc -eq 2 ] || { echo "FAIL TC#130(deny 기대) [$1] $3 → $got"; fail=1; }
+  else [ $rc -eq 0 ] && [ "$got" = "$2" ] || { echo "FAIL TC#130($2) [$1] $3 → $rc $got"; fail=1; }; fi
+}
+rb='## GIT\n\n- 머지 방식: `rebase` → 설명\n'
+tm "$rb" '12 -' 'gh pr merge 12 --rebase'
+tm "$rb" '12 abc1234' 'gh pr merge 12 -r -d --match-head-commit abc1234'
+tm "$rb" 'stack 12' 'gh stack merge 12 --rebase --yes'
+tm "$rb" 'stack 12' 'gh stack merge 12 --merge-method rebase'
+tm "$rb" 'stack 12' 'gh stack merge 12 --merge-method=rebase'
+for c in 'gh pr merge 12 --squash' 'gh pr merge 12 -s' 'gh pr merge 12 --merge' 'gh pr merge 12' 'gh pr merge 12 --rebase --squash' 'gh stack merge 12 --squash' 'gh stack merge 12 --merge-method squash' 'gh stack merge 12'; do tm "$rb" deny "$c"; done
+mc='- 머지 방식: `merge`\n'
+tm "$mc" '12 -' 'gh pr merge 12 --merge'
+tm "$mc" '12 -' 'gh pr merge 12 -m'
+tm "$mc" 'stack 12' 'gh stack merge 12 --merge'
+tm "$mc" deny 'gh pr merge 12 -s'
+tm "$mc" deny 'gh pr merge 12 --rebase'
+tm '- 머지 방식: `ff`\n' deny 'gh pr merge 12 --squash'
+tm '- 머지 방식: `ff`\n' deny 'gh pr merge 12 -s'
+tm '- 머지 방식: `squash`\n- 머지 방식: `rebase`\n' deny 'gh pr merge 12 --rebase'
+tm '- 머지 방식: `squash`\n' '12 -' 'gh pr merge 12 --squash'
+tm '## GIT\n' '12 -' 'gh pr merge 12 --squash'
+tm - '12 -' 'gh pr merge 12 --squash'
+tm - deny 'gh pr merge 12 --rebase'
+tm "$rb" none 'gh pr view 12 --json mergeable'
 [ $fail -eq 0 ] && echo PASS-판정 || exit 1

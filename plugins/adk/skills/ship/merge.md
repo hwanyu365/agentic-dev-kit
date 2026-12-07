@@ -17,8 +17,8 @@
   - 새로 만들 때: `gh stack submit --auto` → 새 PR 은 draft 다. 이미 있는 PR 은 `gh stack link <아래 PR> <위 PR>` 로 묶는다.
   - 스택의 base 는 기본 브랜치다 → `gh stack link` 는 맨 아래 PR 의 base 를 기본 브랜치로 바꾼다.
 - ready·리뷰·CI 판정은 PR 마다 `/adk:ship` 3·4 그대로다.
-- merge 는 `gh stack merge <PR 번호> --squash --yes` 로 한다 → 아래 PR 부터 그 PR 까지 함께 merge 된다. 스택 PR 에는 `gh pr merge` 를 쓰지 않는다 (GitHub 이 거부한다).
-  - merge 게이트가 merge 될 PR 마다 CI 통과, 현재 head 요약, Blocking 0건을 확인한다. 번호가 없거나 squash 가 아니거나 허용 목록(`--squash`·`--merge-method squash`·`--merge-method=squash`·`-y`·`--yes`) 밖 플래그가 있으면 막는다.
+- merge 는 `gh stack merge <PR 번호> --<머지 방식> --yes` 로 한다 (머지 방식은 `CLAUDE.md` GIT 절, 없으면 `squash`) → 아래 PR 부터 그 PR 까지 함께 merge 된다. 스택 PR 에는 `gh pr merge` 를 쓰지 않는다 (GitHub 이 거부한다).
+  - merge 게이트가 merge 될 PR 마다 CI 통과, 현재 head 요약, Blocking 0건을 확인한다. 번호가 없거나 머지 방식이 아니거나 허용 목록(`--<머지 방식>`·`--merge-method <머지 방식>`·`--merge-method=<머지 방식>`·`-y`·`--yes`) 밖 플래그가 있으면 막는다.
   - Should Fix 와 사람 승인(`/adk:ship` 3-5)은 hook 이 보지 않는다 → merge 될 PR 마다 조회로 확인한다.
   - 검사한 head 와 merge 되는 head 를 묶을 수 없다 → 확인과 merge 사이에 push 하지 않는다. 커밋 메시지는 지정할 수 없어 GitHub 기본값이 된다.
 - 스택 전체가 승인된 뒤 새 지적이 오면 저장소 소유자에게 두 선택지를 보고하고 지시를 기다린다: 스택을 다시 쌓아 반영·재승인 / 먼저 merge 하고 남은 지적은 후속 PR 하나로 처리.

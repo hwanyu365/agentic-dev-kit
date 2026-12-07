@@ -17,7 +17,7 @@ agent 가 SDD + TDD 로 개발하게 하는 프로젝트 틀(`plugins/adk/templa
 
 - 절차를 바꾸면 세 곳을 함께 맞춘다: 템플릿 `CLAUDE.md`, 해당 스킬 `SKILL.md`, `README.md` 의 명령 표
 - 템플릿 자리표시자를 추가·삭제하면 `plugins/adk/skills/init/SKILL.md` 의 자리표시자 표와 `plugins/adk/skills/init/update.md` 의 "읽는 곳" 표를 함께 고친다
-  - 자리표시자는 `{{NAME}}` 형식이다. YAML 안에서는 주석 줄이나 block scalar(`run: |`) 안에 둬서 치환 전에도 파싱되게 한다
+  - 자리표시자는 `{{NAME}}` 형식이다. YAML 안에서는 주석 줄, block scalar(`run: |`), 따옴표 스칼라(`'{{NAME}}'`) 안에 둬서 치환 전에도 파싱되게 한다
 - 리뷰 기준을 바꾸면 `plugins/adk/template/.github/workflows/claude-review.yml` 의 prompt 와 `plugins/adk/skills/ship/review.md` 를 함께 고친다
   - adk 자체 PR 리뷰 `.github/workflows/claude-review.yml` 도 맞춘다. 템플릿과 다른 곳은 확인할 것의 첫 항목(adk 의 수정·검증 규칙)뿐이다
 - 템플릿에는 특정 프로젝트의 경로·이름·이슈 번호를 넣지 않는다. 사례는 `docs/benchmark.md` 나 적용 예 저장소로 보낸다
@@ -196,6 +196,9 @@ main 에 merge 된 version 이 곧 배포다. 적용 저장소는 adk 의 검증
 - 티켓: GitHub Issues. 표기 `GH-{번호}`
 - 브랜치: `{feat|bugfix|chore}/GH-{번호}`, 하위 이슈는 `{feat|bugfix|chore}/GH-{상위}-{하위}`
 - 워크트리: `../agentic-dev-kit-GH-{번호}`
+- 개발 브랜치: `main` → PR 의 base 이고, 검증·추적성 검사의 비교 기준과 배포 태그가 이 브랜치다
+- 머지 방식: `squash` → `gh pr merge`·`gh stack merge` 는 이 방식의 플래그 하나만 붙이고, merge 게이트가 이 줄을 읽어 다른 방식을 막는다. 자율 범위 `merge` 는 `squash` 다 (리뷰 반영이 새 커밋으로 쌓인다)
+  - 이 줄이 없으면 게이트는 `squash` 로 본다. 값이 `squash`·`rebase`·`merge` 밖이거나 줄이 둘 이상이면 모든 merge 를 막는다
 - 커밋·merge 명령의 변수·명령 치환은 큰따옴표로 감싼다 (`git commit -F "$F"`, `gh pr merge … -b "$BODY"`) → 따옴표 밖 확장은 커밋·merge 게이트가 막는다
 - 커밋 메시지 (squash merge 의 메시지도 같다)
 
@@ -227,10 +230,10 @@ main 에 merge 된 version 이 곧 배포다. 적용 저장소는 adk 의 검증
   - `gh pr merge`·`gh stack merge` 직전 hook(`.claude/hooks/merge-gate.sh`)이 CI 통과, 현재 head 의 리뷰 요약, Blocking 0건을 확인하고(`gh pr merge` 는 `--match-head-commit` 도) 아니면 막는다.
     - gh 명령에 merge 글자가 보이면 `gh pr merge`·`gh stack merge` 이거나 허용 하위 명령이어야 한다. 그 밖의 명령(허용 명령 `git`·`echo`·`grep` 등 제외)은 낱말 `merge` 또는 `gh…merge` 가 보이면 막는다. gh 하위 명령 자리의 확장과, 명령에 gh 가 보이는 해석 실패도 막는다 (hook 입력의 `cwd`·`transcript_path` 는 보지 않는다).
     - Dependabot PR(작성자 `app/dependabot`)은 리뷰 방식과 관계없이 세션 gh 계정의 요약도 인정한다. 대신 모든 커밋이 Dependabot 작성이고 GitHub(`web-flow`)가 서명한 커밋이며 모든 업데이트가 patch·minor 여야 한다 → 세션이 그 브랜치에 더한 코드를 스스로 승인하지 못한다.
-    - `gh pr merge` 의 플래그는 허용 목록(`-s`·`-d`·`--match-head-commit`·`-t`·`-b`·`-F`·`-A`)만 받고 `--squash` 가 있어야 한다 → `--admin`(브랜치 보호 우회)·`--auto`(판정 뒤 다른 시점에 merge)·짧은 옵션 묶음 등은 막는다.
+    - `gh pr merge` 의 플래그는 허용 목록(`-d`·`--match-head-commit`·`-t`·`-b`·`-F`·`-A`)과 머지 방식의 플래그(`squash` 는 `-s`·`--squash`, `rebase` 는 `-r`·`--rebase`, `merge` 는 `-m`·`--merge`)만 받고, 머지 방식의 플래그가 있어야 한다 → `--admin`(브랜치 보호 우회)·`--auto`(판정 뒤 다른 시점에 merge)·짧은 옵션 묶음 등은 막는다.
     - `gh pr merge` 인자의 따옴표 밖 확장(`-b $X`)은 쪼개져 플래그가 될 수 있어 막는다. 값 자리의 따옴표 안 확장(`-b "$BODY"`)은 통과한다. 앞에서 확장 낱말을 `export` 한 뒤의 merge 도 막는다 (`export $V` 가 `GH_REPO` 를 정할 수 있다).
-    - 스택 PR 은 `gh stack merge <PR 또는 스택 번호> --squash` 만 받는다(`--merge-method squash`·`-y`·`--yes` 허용) → 번호 없는 형태·다른 merge 방식·허용 밖 플래그는 막는다. 대상은 GitHub 에서 정한다: PR 번호면 그 스택의 아래부터 그 PR 까지, 스택 번호면 스택 전부. merge 될 PR 마다 CI 통과, 현재 head 요약, Blocking 0건을 확인하고, 닫힌 PR·스택에 없는 PR·Dependabot PR 이 대상이면 막는다.
-      - 막지 못하는 범위: `gh stack merge` 는 검사한 head 를 고정하지 못한다 → 검사 뒤 끼어든 push 는 통과한다. 커밋 메시지를 지정할 수 없어 squash 메시지는 GitHub 기본값이다.
+    - 스택 PR 은 `gh stack merge <PR 또는 스택 번호> --<머지 방식>` 만 받는다(`--merge-method <머지 방식>`·`-y`·`--yes` 허용) → 번호 없는 형태·다른 merge 방식·허용 밖 플래그는 막는다. 대상은 GitHub 에서 정한다: PR 번호면 그 스택의 아래부터 그 PR 까지, 스택 번호면 스택 전부. merge 될 PR 마다 CI 통과, 현재 head 요약, Blocking 0건을 확인하고, 닫힌 PR·스택에 없는 PR·Dependabot PR 이 대상이면 막는다.
+      - 막지 못하는 범위: `gh stack merge` 는 검사한 head 를 고정하지 못한다 → 검사 뒤 끼어든 push 는 통과한다. 커밋 메시지를 지정할 수 없어 squash·merge commit 의 메시지는 GitHub 기본값이다.
     - 막지 못하는 범위: 스크립트 파일·gh alias 안의 merge, 글자를 감춘 merge, REST API 직접 호출(`curl … /pulls/N/merge` 등), REST API 로 Dependabot 브랜치에 만든 커밋(GitHub 가 `web-flow` 로 서명하고 작성자는 요청이 정한다). 브랜치 보호(CI 필수)가 있으면 그것이 최종 경계이고, 없는 저장소는 이 게이트가 유일한 경계다.
 - 게이트(커밋·merge hook, pre-commit)의 결함이 그 결함을 고치는 커밋·merge 까지 막으면 저장소 소유자가 세션 밖에서 직접 커밋·push·merge 한다 → 드문 경우를 위해 우회 장치를 두지 않는다.
 - **코드 변경은 세션이 직접 커밋한다. `@claude` 에게 맡기지 않는다.**

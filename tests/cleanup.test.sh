@@ -6,7 +6,7 @@ ok() { echo "ok   $1"; }
 ng() { echo "FAIL $1"; fail=1; }
 
 # TC#43 4-b 의 merge 명령은 --delete-branch 를 붙이지 않는다 → 워크트리의 로컬 브랜치를 지우지 못해 명령이 실패한다
-m=$(grep -n 'gh pr merge --squash <번호>' "$A/plugins/adk/skills/ship/SKILL.md")
+m=$(grep -n 'gh pr merge --<머지 방식> <번호>' "$A/plugins/adk/skills/ship/SKILL.md")
 [ -n "$m" ] || ng "ship 4-b 의 merge 명령을 찾지 못함"
 case "$m" in *--delete-branch*) ng "ship 4-b 의 merge 명령에 --delete-branch 가 있음" ;; *) ok "ship 4-b 의 merge 명령에 --delete-branch 없음" ;; esac
 

@@ -37,5 +37,15 @@ t "TC#107 렌더 저장소에 범위 파일이 있고 유효 줄이 없음" "$(t
 t "TC#47 렌더 CLAUDE.md 에 브랜치 최신 요구 값" "$(grep -c '브랜치 최신 요구: `끔`' "$r/m/CLAUDE.md")" 1
 miss=$(grep -rhoE '\{\{[A-Z_]+\}\}' "$A/plugins/adk/template" | sort -u | while IFS= read -r k; do grep -qF "\`$k\`" "$A/plugins/adk/skills/init/update.md" || echo "$k"; done | tr '\n' ' ')
 t "TC#47 update.md 읽는 곳 표에 없는 자리표시자" "$miss" ""
+# TC#131 개발 브랜치·머지 방식은 렌더 값을 따르고 템플릿에 고정값이 없다
+t "TC#131 CLAUDE.md 개발 브랜치" "$(grep -c '^- 개발 브랜치: `develop`' "$r/m/CLAUDE.md")" 1
+t "TC#131 CLAUDE.md 머지 방식" "$(grep -c '^- 머지 방식: `rebase`' "$r/m/CLAUDE.md")" 1
+t "TC#131 CLAUDE.md 브랜치 보호" "$(grep -c '^- `develop` 브랜치 보호' "$r/m/CLAUDE.md")" 1
+t "TC#131 ci.yml push 대상" "$(grep -c "branches: \['develop'\]" "$r/m/.github/workflows/ci.yml")" 1
+t "TC#131 verify.sh 추적성 기준" "$(grep -c 'spec-trace.sh -b origin/develop' "$r/m/.claude/hooks/verify.sh")" 1
+t "TC#131 settings.json merge allow" "$(grep -c '"Bash(gh pr merge --rebase:\*)"' "$r/m/.claude/settings.json")" 1
+t "TC#131 템플릿의 고정 개발 브랜치·방식" "$(grep -rnE 'origin/main|branches: \[main\]|--squash:\*' "$A/plugins/adk/template")" ""
+# TC#132 스킬은 개발 브랜치·머지 방식을 고정해 쓰지 않는다
+t "TC#132 스킬의 고정 개발 브랜치·방식" "$(grep -rnE 'origin/main|branches/main|gh (pr|stack) merge[^`]*--squash' "$A/plugins/adk/skills")" ""
 [ "$fail" -eq 0 ] && echo "render ok"
 exit "$fail"

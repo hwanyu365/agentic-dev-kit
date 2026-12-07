@@ -3,11 +3,11 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['{{BASE_BRANCH}}']
 
 concurrency:
   group: ci-${{ github.ref }}
-  # main 은 실행 중인 검증을 끊지 않는다. 대기 실행은 GitHub 이 그룹마다 최신 하나만 남긴다.
+  # 개발 브랜치는 실행 중인 검증을 끊지 않는다. 대기 실행은 GitHub 이 그룹마다 최신 하나만 남긴다.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: |
-          # main push 는 직전 커밋이 기준이다 → 그 merge 가 더한 [확인필요] 만 실패로 본다.
+          # 개발 브랜치 push 는 직전 커밋이 기준이다 → 그 merge 가 더한 [확인필요] 만 실패로 본다.
           if [ -n "$BASE" ]; then b="origin/$BASE"; elif git rev-parse -q --verify HEAD^ >/dev/null; then b=HEAD^; else b=""; fi
           sh .github/spec-trace.sh ${b:+-b "$b"}
       # {{CI_SETUP}}

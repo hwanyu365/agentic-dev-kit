@@ -11,6 +11,7 @@ argument-hint: "[spec_{function}.md]"
 ## 0. 전제
 
 - `CLAUDE.md` 에 `## 자율 범위` 절이 없으면 ADK 저장소가 아니다. 이 스킬을 진행하지 않고 알린다.
+- 개발 브랜치는 `CLAUDE.md` GIT 절의 `개발 브랜치:` 값이다. 줄이 없으면 `main` 이다.
 - chore 이슈면 1·2-3(해당 시)·3·4 만 한다. hook·검사 스크립트·권한 규칙 변경은 chore 로 분류돼도 2-3 을 한다.
 
 ## 1. 검증 명령
@@ -24,7 +25,7 @@ argument-hint: "[spec_{function}.md]"
 ## 2. 스펙 전수 대조
 
 - 대상: 인자로 받은 기능 스펙, 없으면 커밋 전 변경까지 포함해 바뀐 스펙 파일
-  - `git diff --name-only --merge-base origin/main -- docs/` 와 `git ls-files --others --exclude-standard docs/` → 분기점과 작업 트리를 비교하므로 커밋 전 변경도 들어간다
+  - `git diff --name-only --merge-base origin/<개발 브랜치> -- docs/` 와 `git ls-files --others --exclude-standard docs/` → 분기점과 작업 트리를 비교하므로 커밋 전 변경도 들어간다
 - 표(2, 2-1)는 대화 이력 없는 읽기 전용 subagent(`adk:spec-verifier`)에게 맡긴다 → 구현한 맥락을 모르는 쪽이 채워야 자기 코드를 근거로 넘어가지 않는다.
   - 대상 스펙 파일, 2·2-1 의 규칙, 2-1 의 diff 범위, 성숙도, 1의 추적성 검사 출력을 전달하고 스타일은 보지 말라고 한다.
   - 추적성 검사는 ID·TC·테스트 이름이 있는지만 본다. 구현 위치가 동작하는 경로인지, 테스트가 그 계약을 검증하는지는 이 표가 맡는다.
@@ -46,7 +47,7 @@ argument-hint: "[spec_{function}.md]"
 ## 2-1. 역대조 (코드 → 스펙)
 
 - 2는 스펙에 있는 것이 구현됐는지만 본다. 스펙에 없는 동작이 들어온 것은 반대 방향으로 센다.
-- 이번 diff(`git diff --merge-base origin/main` + 미추적 파일)가 새로 만든 분기, 권한·검증 조건, 사용자에게 보이는 문구, 설정 값마다 한 행을 만든다.
+- 이번 diff(`git diff --merge-base origin/<개발 브랜치>` + 미추적 파일)가 새로 만든 분기, 권한·검증 조건, 사용자에게 보이는 문구, 설정 값마다 한 행을 만든다.
 
   | diff 위치 | 무엇 | 근거 ID |
   | --- | --- | --- |
@@ -70,7 +71,7 @@ argument-hint: "[spec_{function}.md]"
 ## 2-3. 차단 장치 회귀 비교 (해당 시)
 
 - hook·검사 스크립트·권한 규칙을 바꿨으면 이전 버전들과 같은 입력으로 돌려 판정을 비교한다.
-  - 이전 버전: `main` 과 이 PR 의 이전 head 들 (`git show <rev>:<파일>`)
+  - 이전 버전: 개발 브랜치와 이 PR 의 이전 head 들 (`git show <rev>:<파일>`)
     - 이전 head 는 각 리뷰 요약 첫 줄의 `HEAD:` SHA 로 찾는다. amend·force-push 로 브랜치에서 사라졌으면 같은 클론의 `git reflog` 에서 찾는다.
   - 입력: 모든 버전의 테스트 경우를 합친 것
 - 이전 버전이 막던 입력을 지금 통과시키면 그 입력마다 의도한 변화인지 근거를 적는다. 근거가 없으면 회귀다 → 테스트로 고정하고 고친다.

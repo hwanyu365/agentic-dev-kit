@@ -1,6 +1,6 @@
 ---
 name: watch
-description: 자율 범위 pr 저장소에서 ready 된 PR 을 감시하며 팀원 리뷰를 조사·반영하고, 회신·resolve·재리뷰 요청 뒤 승인되면 squash merge 까지 한다. /adk:ship 이 ready 뒤 보고하고 멈춘 PR 을 저장소 소유자가 맡길 때 쓴다.
+description: 자율 범위 pr 저장소에서 ready 된 PR 을 감시하며 팀원 리뷰를 조사·반영하고, 회신·resolve·재리뷰 요청 뒤 승인되면 merge 까지 한다. /adk:ship 이 ready 뒤 보고하고 멈춘 PR 을 저장소 소유자가 맡길 때 쓴다.
 argument-hint: "<PR 번호>"
 ---
 
@@ -73,7 +73,7 @@ argument-hint: "<PR 번호>"
 
 ## 4. merge
 
-- 아래를 모두 조회로 확인한 뒤 `/adk:ship` 4-b 의 `gh pr merge --squash … --match-head-commit <현재 head SHA>` 명령으로 merge 한다. merge 게이트도 같다.
+- 아래를 모두 조회로 확인한 뒤 `/adk:ship` 4-b 의 `gh pr merge --<머지 방식> … --match-head-commit <현재 head SHA>` 명령으로 merge 한다. merge 게이트도 같다.
   - 처리하지 않은 지적 없음: 미해결 리뷰 스레드 0건, 새 리뷰·코멘트를 모두 조사함
   - [human-review.md](../ship/human-review.md) 의 승인 조건 (현재 head 의 승인, 대기 중인 재리뷰 요청 없음, 필요 승인 수)
   - CI 통과, 현재 head 의 리뷰 요약이 있고 `/adk:ship` 3-4 판정이 merge 가능
