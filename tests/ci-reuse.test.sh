@@ -125,8 +125,26 @@ for p, name in ((".github/workflows/ci.yml", "verify"), (".github/workflows/rele
         bad.append(f"{p}: 검증 명령 step 이 reuse 출력이 false 일 때만 건너뛰지 않음")
     if any(s.get("if") for s in steps if "RELEASE_CMD" in str(s.get("run", "")) or "gh release" in str(s.get("run", ""))):
         bad.append(f"{p}: 배포 step 이 건너뛰어짐")
+# TC#156 재사용으로 건너뛸 수 있는 job 의 아래 job 은 상태 함수를 명시한다 → 암묵 success() 는 위쪽 skipped 로 거짓이 된다
+b156 = []
+skippable = {n for n, x in j.items() if "needs.reuse.outputs.run" in str(x.get("if", ""))}
+def needs(n):
+    v = j.get(n, {}).get("needs") or []
+    return [v] if isinstance(v, str) else v
+def ups(n, seen):
+    for u in needs(n):
+        if u not in seen:
+            seen.add(u); ups(u, seen)
+    return seen
+for n in j:
+    if ups(n, set()) & skippable and not any(f in str(j[n].get("if", "")) for f in ("always()", "!cancelled()")):
+        b156.append(f"test.yml: {n} 가 건너뛸 수 있는 job 아래인데 always()·!cancelled() 가 없음")
+c = str(j.get("tag", {}).get("if", ""))
+if not all(x in c for x in ("github.event_name == 'push'", "!cancelled()", "needs.test.result == 'success'")):
+    b156.append(f"test.yml: tag 가 push 이고 test 성공일 때만 도는 조건이 아님: {c!r}")
 for m in bad: print("FAIL TC#144", m)
-sys.exit(1 if bad else 0)
+for m in b156: print("FAIL TC#156", m)
+sys.exit(1 if bad or b156 else 0)
 PY
 
 [ $fail -eq 0 ] && echo PASS || exit 1

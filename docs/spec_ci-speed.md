@@ -48,6 +48,7 @@
   - PR 이벤트는 항상 전체를 돈다
   - 검사는 판정 출력이 `false` 일 때만 건너뛴다 → 출력이 비거나 판정 job 이 실패하면 돈다 (NFR#1)
   - adk 필수 check `test` 는 push 이벤트이고 판정이 `false` 일 때만 건너뛴 job 을 성공으로 받는다
+  - 건너뛴 job 아래의 job(adk `tag`)은 상태 함수(`!cancelled()`)와 바로 위 job 의 결과로 조건을 쓴다 → 암묵 `success()` 는 위쪽 skipped 로 거짓이 되어 배포 태그가 빠진다
 - `FR#2` [요구사항] 템플릿 `release.yml` 은 태그 커밋에 FR#1 판정이 성공이면 검증 명령을 건너뛰고 빌드·배포 단계로 간다. 판정하지 못하면 검증 명령을 돈다.
 - `FR#3` [요구사항] adk PR 에서 바뀐 파일이 모두 mutation 과 무관한 경로(`docs/`, 루트 `README.md`·`CLAUDE.md`, `plugins/adk/.claude-plugin/plugin.json`)이면 mutation 을 건너뛰고 성공으로 끝난다.
   - 바뀐 파일을 구하지 못하거나 바뀐 파일이 없으면 mutation 을 돈다 (NFR#1)
@@ -138,6 +139,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | TC#143 | FR#1 NFR#1 NFR#2 | 가짜 gh: merge 된 PR head 트리 같음 + Actions check 성공 → `run=false` 와 그 head 를 적은 notice. 자신의 check 성공 → `run=false`. 트리 다름·check 실패·진행 중·없음·다른 앱·같은 이름 중 하나 실패·조회 오류·PR 이벤트 → `run=true` | `tests/ci-reuse.test.sh` |
 | TC#144 | FR#1 FR#2 NFR#1 NFR#2 NFR#3 | adk `test.yml`: 검사 job 은 `reuse` 출력이 `false` 일 때만 건너뜀. `test` 집계 step 을 실행: push + `run=false` 의 건너뜀만 통과, PR 이벤트·`run` 이 `true`·빈 값·실패·취소 → 실패. 템플릿 `ci.yml`·`release.yml`: 검증 step 이 재사용 출력이 `false` 일 때만 건너뜀, 배포 step 은 조건 없음. job 이름 `test`·`verify` 유지 | `tests/ci-reuse.test.sh` |
+| TC#156 | FR#1 | adk `test.yml`: `reuse` 출력으로 건너뛸 수 있는 job 의 아래(전이) job 은 `if` 에 `always()`·`!cancelled()` 가 있음. `tag` 는 push·`!cancelled()`·`needs.test.result == 'success'` 조건 | `tests/ci-reuse.test.sh` |
 | TC#145 | FR#3 NFR#1 NFR#2 | 바뀐 파일이 `docs/`·루트 `README.md`·`CLAUDE.md`·`plugin.json` 뿐 → 종료 코드 1(불필요). 다른 파일 하나라도 → 0. 바뀐 파일 없음·base 없음 → 0 | `tests/mutation.test.sh` |
 | TC#146 | FR#4 | `MUTATION_SHARD` 0/2·1/2 의 행 합집합이 전체이고 겹치지 않음, 형식 오류(`2/2`·`x`·`1`·`0/0`·`-1/2`) → 종료 코드 2. 테스트에 `ADK_FAIL_FAST=1` 이 전달되고 `MUTATION_SHARD` 는 전달되지 않음 | `tests/mutation.test.sh` |
 | TC#147 | FR#4 | `tests/mutations.tsv` 가 가리키는 테스트 파일마다 `ADK_FAIL_FAST` 가 있으면 첫 실패에서 끝남: 실패 기록 지점이 모두 fail-fast 함수를 거침 | `tests/mutation.test.sh` |
@@ -152,4 +154,5 @@ flowchart TB
 
 ## 부록 — 변경 이력
 
+- GH-134: 재사용 push 에서 `tag` job 이 건너뛰지 않게 상태 함수 명시
 - GH-132: 같은 트리 재검증 제거(CI·로컬), mutation 범위·분할·fail-fast, 테스트 병렬, 검증 시간 신호, 게이트 hook 보조 프로세스 제거, 리뷰·스펙 대조의 테스트 재실행 제거
