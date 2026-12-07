@@ -1,5 +1,6 @@
 #!/bin/sh
 # TC#88 /adk:watch 첫 라운드는 감시 전에 달린 리뷰·코멘트를 빠짐없이 읽어야 한다.
+. "$(dirname "$0")/git-env.sh"
 # gh api 는 --paginate 가 없으면 30건까지만 돌려준다 → 긴 PR 의 뒤 페이지 지적이 첫 라운드에서 빠진다.
 r=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 f="$r/plugins/adk/skills/watch/SKILL.md"

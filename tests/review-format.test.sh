@@ -1,5 +1,6 @@
 #!/bin/sh
 # 플러그인 hooks/review-format.sh 검사: SubagentStop 입력(JSON 원문)을 바꿔 끼워 종료 코드를 비교한다.
+. "$(dirname "$0")/git-env.sh"
 h=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/hooks/review-format.sh
 fail=0
 # JSON 원문 그대로다: \n 은 두 글자(줄바꿈 escape)다.

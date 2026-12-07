@@ -1,5 +1,6 @@
 #!/bin/sh
 # 리뷰 job 이 따르는 지시의 gh pr view 는 --json 으로 필드를 정해야 job 권한으로 동작한다.
+. "$(dirname "$0")/git-env.sh"
 r=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 # TC#75 리뷰 지시의 gh pr view 마다 --json 이 있다

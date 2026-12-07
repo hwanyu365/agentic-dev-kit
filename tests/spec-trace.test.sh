@@ -4,6 +4,7 @@ set -eu
 # 시험 입력의 TC 번호는 `@` 를 넣어 쓰고 실행 사본에서 지운다 → adk 자신의 추적성 검사가 시험 입력을 실제 TC 의 테스트로 세지 않는다.
 if [ -z "${SPEC_TRACE_TEST_ROOT:-}" ]; then
   SPEC_TRACE_TEST_ROOT=$(cd "$(dirname "$0")/.." && pwd); export SPEC_TRACE_TEST_ROOT
+  . "$(dirname "$0")/git-env.sh"
   self=$(mktemp); sed 's/\([Tt][Cc]\)@/\1/g' "$0" > "$self"
   rc=0; sh "$self" || rc=$?; rm -f "$self"; exit $rc
 fi

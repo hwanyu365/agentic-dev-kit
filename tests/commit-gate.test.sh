@@ -1,5 +1,6 @@
 #!/bin/sh
 # 템플릿 .claude/hooks/commit-gate.sh 의 git commit 옵션 해석 검사.
+. "$(dirname "$0")/git-env.sh"
 g=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template/.claude/hooks/commit-gate.sh
 fail=0
 t() { # 기대종료코드 명령(JSON 문자열 안에 그대로 들어간다)

@@ -1,5 +1,6 @@
 #!/bin/sh
 # /adk:ship 4-b·5 검사: merge 명령에 --delete-branch 가 없고, cleanup.md 의 정리 명령이 워크트리에서 시작한 브랜치를 끝까지 지우는지 임시 저장소로 돌려 본다.
+. "$(dirname "$0")/git-env.sh"
 A=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 ok() { echo "ok   $1"; }

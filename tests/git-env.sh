@@ -1,0 +1,6 @@
+# 사용자 전역·시스템 git 설정을 읽지 않게 한다 → 그 PC 의 hook 경로·alias·서명 설정이 시험 저장소의 판정을 바꾸지 않는다.
+# 전역 설정 파일을 /dev/null 로 둔다 → 격리가 빠져도 사용자 설정 파일에 쓰지 않는다.
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS

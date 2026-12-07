@@ -77,6 +77,7 @@ sh tests/cleanup.test.sh
 sh tests/watch.test.sh
 sh tests/decision-page.test.sh
 sh tests/auto-continue.test.sh
+sh tests/git-env.test.sh
 sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.md' ':(exclude)plugins/adk/template/docs/' ':(exclude).github/spec-trace.sh' ':(exclude)plugins/adk/template/.github/spec-trace.sh'
 )
 r=$?

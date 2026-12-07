@@ -1,5 +1,6 @@
 #!/bin/sh
 # 플러그인 hooks/readonly-agent.sh 검사: PreToolUse 입력(JSON 원문)의 agent_type·command 를 바꿔 끼워 종료 코드를 비교한다.
+. "$(dirname "$0")/git-env.sh"
 # 허용 목록 방식이다 → 통과 경우는 리뷰어가 쓰는 조회 명령, 차단 경우는 우회 변형과 쓰기 명령이다.
 h=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/hooks/readonly-agent.sh
 fail=0

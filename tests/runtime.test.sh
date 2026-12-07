@@ -1,5 +1,6 @@
 #!/bin/sh
 # 런타임 관문의 진입 판정: version 을 올리지 않은 변경은 Claude 없이 통과하고, 올린 변경은 secret 이 없으면 실패한다.
+. "$(dirname "$0")/git-env.sh"
 # secret 이 있는 경로(실제 Claude·시험 저장소 실행)는 CI 의 runtime job 이 돌린다.
 A=$(cd "$(dirname "$0")/.." && pwd)
 fail=0

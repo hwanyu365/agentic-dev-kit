@@ -1,5 +1,6 @@
 #!/bin/sh
 # 템플릿을 고정 값으로 렌더한 저장소가 init 이 약속한 상태(치환 완료·파싱 가능·검증과 커밋 검사 동작)인지 본다.
+. "$(dirname "$0")/git-env.sh"
 A=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT
