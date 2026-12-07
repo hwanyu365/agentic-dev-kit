@@ -1,6 +1,7 @@
 #!/bin/sh
 # 플러그인 hooks/auto-continue.sh(Stop)·auto-prompt.sh(UserPromptSubmit) 검사: 임시 저장소에서 hook 입력(JSON 원문)과 .adk 파일 유무를 바꿔 출력·파일을 비교한다.
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 R=$(cd "$(dirname "$0")/.." && pwd)
 h=$R/plugins/adk/hooks/auto-continue.sh
 hp=$R/plugins/adk/hooks/auto-prompt.sh
@@ -22,27 +23,27 @@ j() { printf '{"session_id":"s","hook_event_name":"Stop","stop_hook_active":%s,"
 run() { (cd "$1" && printf '%s' "$2" | sh "$h"); }
 block() { # TC 설명 디렉터리 입력
   out=$(run "$3" "$4"); rc=$?
-  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; fail=1; return; }
-  case "$out" in *'"decision"'*'"block"'*) ;; *) echo "FAIL $1 $2: block 아님: $out"; fail=1; return ;; esac
-  case "$out" in *'"reason"'*'처리 2건'*'cycle.md'*) ;; *) echo "FAIL $1 $2: 이유에 처리 수·절차 경로 없음: $out"; fail=1 ;; esac
+  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; failed; return; }
+  case "$out" in *'"decision"'*'"block"'*) ;; *) echo "FAIL $1 $2: block 아님: $out"; failed; return ;; esac
+  case "$out" in *'"reason"'*'처리 2건'*'cycle.md'*) ;; *) echo "FAIL $1 $2: 이유에 처리 수·절차 경로 없음: $out"; failed ;; esac
 }
 silent() { # TC 설명 디렉터리 입력
   out=$(run "$3" "$4"); rc=$?
-  [ $rc -eq 0 ] && [ -z "$out" ] || { echo "FAIL $1 $2: 기대 무출력·0, 실제 $rc: $out"; fail=1; }
+  [ $rc -eq 0 ] && [ -z "$out" ] || { echo "FAIL $1 $2: 기대 무출력·0, 실제 $rc: $out"; failed; }
 }
 hint() { # TC 설명 디렉터리 입력
   out=$(run "$3" "$4"); rc=$?
-  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; fail=1; return; }
-  case "$out" in *'"decision"'*) echo "FAIL $1 $2: block 됨: $out"; fail=1; return ;; esac
-  case "$out" in *'"systemMessage"'*dontAsk*) ;; *) echo "FAIL $1 $2: dontAsk 안내 없음: $out"; fail=1 ;; esac
-  case "$out" in *'"systemMessage"'*'dontAsk 또는 auto'*) ;; *) echo "FAIL $1 $2: auto 안내 없음: $out"; fail=1 ;; esac
+  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; failed; return; }
+  case "$out" in *'"decision"'*) echo "FAIL $1 $2: block 됨: $out"; failed; return ;; esac
+  case "$out" in *'"systemMessage"'*dontAsk*) ;; *) echo "FAIL $1 $2: dontAsk 안내 없음: $out"; failed ;; esac
+  case "$out" in *'"systemMessage"'*'dontAsk 또는 auto'*) ;; *) echo "FAIL $1 $2: auto 안내 없음: $out"; failed ;; esac
 }
 # 백그라운드 작업 목록만 바꾼 dontAsk 입력. 대기 안내가 이유에 있는 block 이어야 한다.
 bg() { j false dontAsk ",\"background_tasks\":[$1]"; }
 bgblock() { # TC 설명 작업목록
   out=$(run "$adk" "$(bg "$3")"); rc=$?
-  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; fail=1; return; }
-  case "$out" in *'"decision"'*'"block"'*'gh pr checks'*'--watch'*) ;; *) echo "FAIL $1 $2: 대기 명령 안내가 있는 block 아님: $out"; fail=1 ;; esac
+  [ $rc -eq 0 ] || { echo "FAIL $1 $2: 종료 코드 $rc"; failed; return; }
+  case "$out" in *'"decision"'*'"block"'*'gh pr checks'*'--watch'*) ;; *) echo "FAIL $1 $2: 대기 명령 안내가 있는 block 아님: $out"; failed ;; esac
 }
 
 block TC#118 "dontAsk·백그라운드 키 없음" "$adk" "$(j false dontAsk '')"
@@ -52,7 +53,7 @@ block TC#118 "stop_hook_active true" "$adk" "$(j true dontAsk '')"
 block TC#118 "auto 모드" "$adk" "$(j false auto '')"
 block TC#118 "auto 모드·백그라운드 빈 배열" "$adk" "$(j false auto ',"background_tasks":[]')"
 out=$(run "$adk" "$(j false dontAsk '')")
-printf '%s' "$out" | python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8")); assert d["decision"]=="block" and d["reason"]' 2>/dev/null || { echo "FAIL TC#118 JSON 으로 파싱되지 않음: $out"; fail=1; }
+printf '%s' "$out" | python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8")); assert d["decision"]=="block" and d["reason"]' 2>/dev/null || { echo "FAIL TC#118 JSON 으로 파싱되지 않음: $out"; failed; }
 
 rm "$adk/.adk/auto-owner"
 silent TC#119 ".adk/auto-owner 없음 (.adk/auto 만 있음)" "$adk" "$(j false dontAsk '')"
@@ -73,13 +74,13 @@ silent TC#119 "auto 모드·허용 대기 작업 실행 중" "$adk" "$(j false a
 hint TC#119 "모드 키 없음" "$adk" '{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false}'
 
 block TC#120 "링크된 워크트리 cwd" "$tmp/wt" "$(j false dontAsk '')"
-[ -e "$tmp/wt/.adk/auto" ] && { echo "FAIL TC#120 준비: 워크트리에 .adk/auto 가 있음"; fail=1; }
+[ -e "$tmp/wt/.adk/auto" ] && { echo "FAIL TC#120 준비: 워크트리에 .adk/auto 가 있음"; failed; }
 
 silent TC#125 "subagent·workflow" "$adk" "$(bg '{"id":"a","type":"subagent"},{"id":"w","type":"workflow","name":"x"}')"
 silent TC#125 "gh pr checks --watch --fail-fast" "$adk" "$(bg '{"id":"a","type":"shell","command":"gh pr checks 12 --watch --fail-fast"}')"
 silent TC#125 "gh run watch --exit-status" "$adk" "$(bg '{"id":"a","type":"shell","command":"gh run watch 345 --exit-status"}')"
 out=$(run "$adk" "$(bg '{"id":"a","type":"shell","status":"completed","command":"sleep 99999"},{"id":"b","type":"monitor","status":"killed"}')")
-case "$out" in *'"block"'*'처리 2건'*) case "$out" in *'gh pr checks'*) echo "FAIL TC#125 종료 상태 항목만: 대기 안내가 붙음: $out"; fail=1 ;; esac ;; *) echo "FAIL TC#125 종료 상태 항목만: 작업 없음과 같은 block 아님: $out"; fail=1 ;; esac
+case "$out" in *'"block"'*'처리 2건'*) case "$out" in *'gh pr checks'*) echo "FAIL TC#125 종료 상태 항목만: 대기 안내가 붙음: $out"; failed ;; esac ;; *) echo "FAIL TC#125 종료 상태 항목만: 작업 없음과 같은 block 아님: $out"; failed ;; esac
 bgblock TC#125 "끝나지 않는 tasklist 루프" '{"id":"a","type":"shell","status":"running","command":"until ! tasklist | grep -q \"^$\"; do sleep 1; done; gh pr checks 12"}'
 bgblock TC#125 "--watch 없는 gh pr checks" '{"id":"a","type":"shell","command":"gh pr checks 12"}'
 bgblock TC#125 "허용 명령 뒤 덧붙임" '{"id":"a","type":"shell","command":"gh pr checks 12 --watch; sleep 9999"}'
@@ -96,7 +97,7 @@ bgblock TC#125 "객체가 아닌 원소" '"a"'
 bgblock TC#125 "닫히지 않은 문자열" '{"id":"a","type":"shell","command":"gh run watch 1}'
 why() { # 설명 작업목록 이유에-있어야-할-글자
   out=$(run "$adk" "$(bg "$2")")
-  W="$3" python3 -c 'import json,os,sys; r=json.loads(sys.stdin.buffer.read().decode("utf-8"))["reason"]; assert os.environ["W"] in r, r' 2>/dev/null <<EOF || { echo "FAIL TC#139 $1: 이유에 $3 없음 또는 JSON 아님: $out"; fail=1; }
+  W="$3" python3 -c 'import json,os,sys; r=json.loads(sys.stdin.buffer.read().decode("utf-8"))["reason"]; assert os.environ["W"] in r, r' 2>/dev/null <<EOF || { echo "FAIL TC#139 $1: 이유에 $3 없음 또는 JSON 아님: $out"; failed; }
 $out
 EOF
 }
@@ -110,20 +111,20 @@ why "명령이 붙은 subagent" '{"id":"a","type":"subagent","status":"running",
 why "중첩 값" '{"id":"a","type":"subagent","x":{"type":"shell"}}' '형식'
 why "닫히지 않은 문자열" '{"id":"a","type":"shell","command":"gh run watch 1}' '형식'
 out=$(run "$adk" "$(j false dontAsk ',"last_assistant_message":"{\"type\":\"teammate\",\"command\":\"sleep 1\"}","background_tasks":[{"id":"a","type":"subagent"}]')")
-[ -z "$out" ] || { echo "FAIL TC#125 다른 필드 문자열 안의 type·command 글자로 판정함: $out"; fail=1; }
+[ -z "$out" ] || { echo "FAIL TC#125 다른 필드 문자열 안의 type·command 글자로 판정함: $out"; failed; }
 
 printf 'started=x\nrunning=1\n' > "$adk/.adk/auto-owner"; rm "$adk/.adk/auto"
 for m in dontAsk auto; do
   out=$(run "$adk" "$(j false $m '')")
-  case "$out" in *'"decision"'*'"block"'*'end='*) ;; *) echo "FAIL TC#126 $m: running=1 인데 .adk/auto 없음 → end= 안내 block 아님: $out"; fail=1 ;; esac
+  case "$out" in *'"decision"'*'"block"'*'end='*) ;; *) echo "FAIL TC#126 $m: running=1 인데 .adk/auto 없음 → end= 안내 block 아님: $out"; failed ;; esac
 done
 hint TC#126 "running=1·.adk/auto 없음·default 모드" "$adk" "$(j false default '')"
 on "$adk"
 run "$adk" "$(j false dontAsk '')" >/dev/null; run "$adk" "$(j false auto '')" >/dev/null
-[ "$(grep -c '^running=1$' "$adk/.adk/auto-owner")" = 1 ] || { echo "FAIL TC#126 block 뒤 running=1 이 한 줄이 아님: $(cat "$adk/.adk/auto-owner")"; fail=1; }
+[ "$(grep -c '^running=1$' "$adk/.adk/auto-owner")" = 1 ] || { echo "FAIL TC#126 block 뒤 running=1 이 한 줄이 아님: $(cat "$adk/.adk/auto-owner")"; failed; }
 printf 'done=2\nissue=7\nend=no-items\n' > "$adk/.adk/auto"
 silent TC#126 "end= 기록" "$adk" "$(j false dontAsk '')"
-[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#126 end= 뒤 .adk/auto-owner 가 남음"; fail=1; }
+[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#126 end= 뒤 .adk/auto-owner 가 남음"; failed; }
 on "$adk"
 
 # UserPromptSubmit
@@ -132,54 +133,54 @@ prun() { (cd "$1" && printf '%s' "$2" | sh "$hp"); }
 owner=$adk/.adk/auto-owner
 pq() { # TC 설명 디렉터리 입력 → 무출력·0
   out=$(prun "$3" "$4"); rc=$?
-  [ $rc -eq 0 ] && [ -z "$out" ] || { echo "FAIL $1 $2: 기대 무출력·0, 실제 $rc: $out"; fail=1; }
+  [ $rc -eq 0 ] && [ -z "$out" ] || { echo "FAIL $1 $2: 기대 무출력·0, 실제 $rc: $out"; failed; }
 }
 rm -f "$owner"
 pq TC#127 "시작" "$adk" "$(p default '/adk:auto 시작')"
-[ -f "$owner" ] || { echo "FAIL TC#127 /adk:auto 시작 뒤 .adk/auto-owner 없음"; fail=1; }
+[ -f "$owner" ] || { echo "FAIL TC#127 /adk:auto 시작 뒤 .adk/auto-owner 없음"; failed; }
 printf 'started=old\nrunning=1\n' > "$owner"
 pq TC#127 "앞뒤 공백 시작" "$adk" "$(p auto '  /adk:auto  시작 ')"
-grep -q '^running=1' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작해도 running=1 이 남음"; fail=1; }
-grep -q '^started=old' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작해도 시작 시각이 그대로"; fail=1; }
+grep -q '^running=1' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작해도 running=1 이 남음"; failed; }
+grep -q '^started=old' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작해도 시작 시각이 그대로"; failed; }
 pq TC#127 "종료" "$adk" "$(p auto '/adk:auto 종료')"
-[ -e "$owner" ] && { echo "FAIL TC#127 /adk:auto 종료 뒤 .adk/auto-owner 가 남음"; fail=1; }
+[ -e "$owner" ] && { echo "FAIL TC#127 /adk:auto 종료 뒤 .adk/auto-owner 가 남음"; failed; }
 for pr in '/adk:auto 시작해' '/adk:auto 시작 x' 'please /adk:auto 시작' '/adk:auto' '/adk:auto 상태' '/adk:autox 시작'; do
   pq TC#127 "만들지 않음: $pr" "$adk" "$(p dontAsk "$pr")"
-  [ -e "$owner" ] && { echo "FAIL TC#127 '$pr' 로 .adk/auto-owner 가 생김"; fail=1; rm -f "$owner"; }
+  [ -e "$owner" ] && { echo "FAIL TC#127 '$pr' 로 .adk/auto-owner 가 생김"; failed; rm -f "$owner"; }
 done
 pq TC#127 "다른 키의 같은 글자" "$adk" '{"hook_event_name":"UserPromptSubmit","note":"/adk:auto 시작","prompt":"hi"}'
-[ -e "$owner" ] && { echo "FAIL TC#127 다른 키의 글자로 .adk/auto-owner 가 생김"; fail=1; rm -f "$owner"; }
+[ -e "$owner" ] && { echo "FAIL TC#127 다른 키의 글자로 .adk/auto-owner 가 생김"; failed; rm -f "$owner"; }
 pq TC#127 "중첩 객체의 prompt 키" "$adk" '{"hook_event_name":"UserPromptSubmit","x":{"prompt":"/adk:auto 시작"},"prompt":"hi"}'
-[ -e "$owner" ] && { echo "FAIL TC#127 중첩 객체의 prompt 로 .adk/auto-owner 가 생김"; fail=1; rm -f "$owner"; }
+[ -e "$owner" ] && { echo "FAIL TC#127 중첩 객체의 prompt 로 .adk/auto-owner 가 생김"; failed; rm -f "$owner"; }
 pq TC#127 "프롬프트 안의 이스케이프된 키" "$adk" "$(p dontAsk 'x \"prompt\":\"/adk:auto 시작\"')"
-[ -e "$owner" ] && { echo "FAIL TC#127 프롬프트 안의 글자로 .adk/auto-owner 가 생김"; fail=1; rm -f "$owner"; }
+[ -e "$owner" ] && { echo "FAIL TC#127 프롬프트 안의 글자로 .adk/auto-owner 가 생김"; failed; rm -f "$owner"; }
 pq TC#127 "ADK 저장소 아님" "$plain" "$(p dontAsk '/adk:auto 종료')"
-[ -e "$plain/.adk/auto-owner" ] || { echo "FAIL TC#127 ADK 저장소가 아닌데 .adk/auto-owner 를 지움"; fail=1; }
+[ -e "$plain/.adk/auto-owner" ] || { echo "FAIL TC#127 ADK 저장소가 아닌데 .adk/auto-owner 를 지움"; failed; }
 pq TC#127 "입력 없음" "$adk" ""
 pq TC#127 "JSON 아님" "$adk" "not json"
 pq TC#127 "Stop 입력" "$adk" "$(j false dontAsk '')"
 on "$adk"; rm "$owner"
 pq TC#120 "UserPromptSubmit 워크트리 cwd 시작" "$tmp/wt" "$(p dontAsk '/adk:auto 시작')"
-[ -f "$owner" ] || { echo "FAIL TC#120 워크트리에서 시작했는데 main 클론 .adk/auto-owner 가 없음"; fail=1; }
-[ -e "$tmp/wt/.adk/auto-owner" ] && { echo "FAIL TC#120 워크트리에 .adk/auto-owner 가 생김"; fail=1; }
+[ -f "$owner" ] || { echo "FAIL TC#120 워크트리에서 시작했는데 main 클론 .adk/auto-owner 가 없음"; failed; }
+[ -e "$tmp/wt/.adk/auto-owner" ] && { echo "FAIL TC#120 워크트리에 .adk/auto-owner 가 생김"; failed; }
 printf 'done=3\nend=no-items\n' > "$adk/.adk/auto"
 pq TC#127 "끝난 기록이 있을 때 시작" "$adk" "$(p dontAsk '/adk:auto 시작')"
-[ -e "$adk/.adk/auto" ] && { echo "FAIL TC#127 시작 입력 뒤에도 end= 가 있는 .adk/auto 가 남음"; fail=1; }
-[ -f "$owner" ] || { echo "FAIL TC#127 끝난 기록이 있을 때 시작했는데 .adk/auto-owner 없음"; fail=1; }
+[ -e "$adk/.adk/auto" ] && { echo "FAIL TC#127 시작 입력 뒤에도 end= 가 있는 .adk/auto 가 남음"; failed; }
+[ -f "$owner" ] || { echo "FAIL TC#127 끝난 기록이 있을 때 시작했는데 .adk/auto-owner 없음"; failed; }
 silent TC#127 "끝난 기록을 지운 뒤 시작 절차 중 Stop" "$adk" "$(j false dontAsk '')"
-[ -f "$owner" ] || { echo "FAIL TC#127 시작 절차 중 Stop 이 .adk/auto-owner 를 지움"; fail=1; }
+[ -f "$owner" ] || { echo "FAIL TC#127 시작 절차 중 Stop 이 .adk/auto-owner 를 지움"; failed; }
 on "$adk"
 pq TC#127 "실행 중 기록이 있을 때 시작" "$adk" "$(p dontAsk '/adk:auto 시작')"
-grep -q '^done=2$' "$adk/.adk/auto" 2>/dev/null || { echo "FAIL TC#127 end= 없는 .adk/auto 를 시작 입력이 지움"; fail=1; }
+grep -q '^done=2$' "$adk/.adk/auto" 2>/dev/null || { echo "FAIL TC#127 end= 없는 .adk/auto 를 시작 입력이 지움"; failed; }
 
 on "$adk"
 for m in default acceptEdits plan bypassPermissions; do
   out=$(prun "$adk" "$(p $m '계속')"); rc=$?
-  [ $rc -eq 0 ] || { echo "FAIL TC#128 $m: 종료 코드 $rc"; fail=1; continue; }
-  printf '%s' "$out" | python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8"))["hookSpecificOutput"]; assert d["hookEventName"]=="UserPromptSubmit" and "dontAsk 또는 auto" in d["additionalContext"]' 2>/dev/null || { echo "FAIL TC#128 $m: 모드 안내 문맥 없음: $out"; fail=1; }
+  [ $rc -eq 0 ] || { echo "FAIL TC#128 $m: 종료 코드 $rc"; failed; continue; }
+  printf '%s' "$out" | python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8"))["hookSpecificOutput"]; assert d["hookEventName"]=="UserPromptSubmit" and "dontAsk 또는 auto" in d["additionalContext"]' 2>/dev/null || { echo "FAIL TC#128 $m: 모드 안내 문맥 없음: $out"; failed; }
 done
 out=$(prun "$adk" '{"hook_event_name":"UserPromptSubmit","prompt":"계속"}')
-case "$out" in *additionalContext*) ;; *) echo "FAIL TC#128 모드 키 없음: 안내 없음: $out"; fail=1 ;; esac
+case "$out" in *additionalContext*) ;; *) echo "FAIL TC#128 모드 키 없음: 안내 없음: $out"; failed ;; esac
 pq TC#128 "dontAsk" "$adk" "$(p dontAsk '계속')"
 pq TC#128 "auto" "$adk" "$(p auto '계속')"
 pq TC#128 "/adk:auto 상태" "$adk" "$(p default '/adk:auto 상태')"
@@ -187,7 +188,7 @@ rm "$owner"; pq TC#128 ".adk/auto-owner 없음" "$adk" "$(p default '계속')"
 on "$adk"; printf 'done=2\nend=owner\n' > "$adk/.adk/auto"; pq TC#128 "end= 기록" "$adk" "$(p default '계속')"
 
 for s in "$R/.claude/settings.json" "$R/plugins/adk/template/.claude/settings.json"; do
-  python3 -c 'import json,sys; assert "Edit(//**/.adk/auto-owner)" in json.load(open(sys.argv[1], encoding="utf-8"))["permissions"]["deny"]' "$s" 2>/dev/null || { echo "FAIL TC#129 $s deny 에 Edit(//**/.adk/auto-owner) 없음"; fail=1; }
+  python3 -c 'import json,sys; assert "Edit(//**/.adk/auto-owner)" in json.load(open(sys.argv[1], encoding="utf-8"))["permissions"]["deny"]' "$s" 2>/dev/null || { echo "FAIL TC#129 $s deny 에 Edit(//**/.adk/auto-owner) 없음"; failed; }
 done
 
 [ $fail -eq 0 ] && echo PASS || exit 1

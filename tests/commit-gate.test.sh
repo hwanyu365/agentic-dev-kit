@@ -1,11 +1,12 @@
 #!/bin/sh
 # 템플릿 .claude/hooks/commit-gate.sh 의 git commit 옵션 해석 검사.
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 g=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template/.claude/hooks/commit-gate.sh
 fail=0
 t() { # 기대종료코드 명령(JSON 문자열 안에 그대로 들어간다)
   got=$(printf '{"tool_input":{"command":"%s"}}' "$2" | sh "$g" 2>&1); rc=$?
-  [ $rc -eq "$1" ] || { echo "FAIL($1) $2 → $rc $got"; fail=1; }
+  [ $rc -eq "$1" ] || { echo "FAIL($1) $2 → $rc $got"; failed; }
 }
 # TC#31 pre-commit 을 끄는 옵션은 묶음·약어도 막는다
 t 2 'git commit -anm x'
@@ -194,5 +195,5 @@ t 2 'echo \"unclosed git commit'
 t 0 'echo \"unclosed'
 # TC#67 해석 실패의 commit 글자는 명령에서만 찾는다 → 저장소 경로의 글자로 막지 않는다
 got=$(printf '%s' '{"cwd":"/w/commit-tools","transcript_path":"/h/commit/x.jsonl","tool_input":{"command":"echo \"unclosed"}}' | sh "$g" 2>&1); rc=$?
-[ $rc -eq 0 ] || { echo "FAIL(0) cwd 에 commit → $rc $got"; fail=1; }
+[ $rc -eq 0 ] || { echo "FAIL(0) cwd 에 commit → $rc $got"; failed; }
 [ $fail -eq 0 ] && echo PASS || exit 1

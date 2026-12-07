@@ -23,3 +23,4 @@
 | 완전 자동화 실행(`/adk:auto`)·이어 가기 Stop hook 을 고친다 | `spec_auto-mode.md` §3·§6 |
 | 플러그인 차단 hook 의 실패 처리를 고친다 | `spec_plugin-hooks.md` §3·§6 |
 | git hook 경로 안내·테스트의 git 설정 격리를 고친다 | `spec_hook-path.md` §3·§6 |
+| CI·release 의 같은 트리 재검증 건너뛰기, mutation 범위·분할, 테스트 병렬, 검증 시간 신호를 고친다 | `spec_ci-speed.md` §3·§6 |

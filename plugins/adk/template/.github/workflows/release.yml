@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  checks: read
+  pull-requests: read
 
 jobs:
   release:
@@ -15,8 +17,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # 태그 커밋이 CI 를 통과했으면 검증 명령을 다시 돌리지 않는다. 판정하지 못하면 검증을 돈다.
+      - id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/ci-reuse.sh verify
       # {{CI_SETUP}}
-      - run: |
+      - if: steps.reuse.outputs.run != 'false'
+        run: |
           {{VERIFY_CMD}}
       # 산출물 빌드·서명·배포는 스택마다 다르다. 비밀값은 Secrets 로만 넣고, 로그에 값이나 다운로드 URL 이 찍히지 않게 한다.
       # public 저장소의 Release 첨부물은 누구나 받을 수 있다 → 배포 대상을 제한해야 하면 첨부하지 말고 별도 배포 채널을 쓴다.

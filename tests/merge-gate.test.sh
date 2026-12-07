@@ -1,12 +1,13 @@
 #!/bin/sh
 # 템플릿 .claude/hooks/merge-gate.sh 의 merge 명령 해석 검사 (네트워크 없이 --parse 로).
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 g=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template/.claude/hooks/merge-gate.sh
 fail=0
 t() { # 기대값 JSON
   got=$(printf '%s' "$2" | sh "$g" --parse 2>&1); rc=$?
-  if [ "$1" = deny ]; then [ $rc -eq 2 ] || { echo "FAIL(deny 기대) $2 → $got"; fail=1; }
-  else [ $rc -eq 0 ] && [ "$got" = "$1" ] || { echo "FAIL($1) $2 → $got"; fail=1; }; fi
+  if [ "$1" = deny ]; then [ $rc -eq 2 ] || { echo "FAIL(deny 기대) $2 → $got"; failed; }
+  else [ $rc -eq 0 ] && [ "$got" = "$1" ] || { echo "FAIL($1) $2 → $got"; failed; }; fi
 }
 t '11 abc1234' '{"tool_input":{"command":"gh pr merge 11 --squash --match-head-commit abc1234 --body \"- gh pr merge 직전 hook\n- PR 24 개 중 22 개\""}}'
 t '- abc1234' '{"tool_input":{"command":"gh pr merge --squash --delete-branch --subject \"chore: 12 건\" --body \"gh pr merge 24\" --match-head-commit abc1234"}}'
@@ -74,7 +75,7 @@ t deny '{"cwd":"/w/other","tool_input":{"command":"echo ${X:-$(gh pr merge --squ
 # 명령 해석기를 실행하지 못하면 막는다
 x=$(mktemp -d) && cp "$g" "$(dirname "$g")/hook-lib.sh" "$x/"
 printf '%s' '{"tool_input":{"command":"gh pr merge 12"}}' | sh "$x/merge-gate.sh" --parse >/dev/null 2>&1; rc=$?; rm -rf "$x"
-[ $rc -eq 2 ] || { echo "FAIL(deny 기대) 해석기 없음 → $rc"; fail=1; }
+[ $rc -eq 2 ] || { echo "FAIL(deny 기대) 해석기 없음 → $rc"; failed; }
 # TC#42 리다이렉션 연산자·fd 번호·대상은 인자가 아니다
 t '17 abc1234' '{"cwd":"/w","tool_input":{"command":"gh pr merge --squash 17 --match-head-commit abc1234 2>&1 | tail -2"}}'
 t '17 abc1234' '{"tool_input":{"command":"gh pr merge --squash 17 --match-head-commit abc1234 2>/dev/null"}}'
@@ -169,18 +170,18 @@ cat > "$r/bin/gh" <<'GH'
 if [ -n "$FX" ]; then
   case "$1 $2" in "pr checks") [ -f "$FX/checks-$3" ] && exit "$(cat "$FX/checks-$3")"; exit 0 ;; esac
   case "$2" in
-    */stacks/*) f="$FX/stack-${2##*/}.json"; [ -f "$f" ] || exit 1; exec "$REAL_GH" api rate_limit --jq "$(cat "$f") as \$d | \$d | $4" ;;
-    */issues/*/comments) n=${2%/comments}; n=${n##*/}; f="$FX/comments-$n.json"; [ -f "$f" ] || f="$FX/none.json"; exec "$REAL_GH" api rate_limit --jq "$(cat "$f") as \$d | \$d | $5" ;;
+    */stacks/*) f="$FX/stack-${2##*/}.json"; [ -f "$f" ] || exit 1; exec "$REAL_GH" api --cache 24h rate_limit --jq "$(cat "$f") as \$d | \$d | $4" ;;
+    */issues/*/comments) n=${2%/comments}; n=${n##*/}; f="$FX/comments-$n.json"; [ -f "$f" ] || f="$FX/none.json"; exec "$REAL_GH" api --cache 24h rate_limit --jq "$(cat "$f") as \$d | \$d | $5" ;;
     */pulls/*/*) ;;
-    */pulls/*) f="$FX/pull-${2##*/}.json"; [ -f "$f" ] || exit 1; exec "$REAL_GH" api rate_limit --jq "$(cat "$f") as \$d | \$d | $4" ;;
+    */pulls/*) f="$FX/pull-${2##*/}.json"; [ -f "$f" ] || exit 1; exec "$REAL_GH" api --cache 24h rate_limit --jq "$(cat "$f") as \$d | \$d | $4" ;;
   esac
 fi
 case "$1 $2" in
   "pr view") echo "12 abc1234def ${FAKE_AUTHOR:-me}" ;;
   "pr checks") exit "${FAKE_CHECKS:-0}" ;;
   "api user") echo me ;;
-  api\ repos/*/pulls/*/commits) [ -z "$FAKE_COMMITS_FAIL" ] || exit 1; exec "$REAL_GH" api rate_limit --jq "$FAKE_COMMITS as \$d | \$d | $5" ;;
-  api\ repos/*) exec "$REAL_GH" api rate_limit --jq "$FAKE_COMMENTS as \$d | \$d | $5" ;;
+  api\ repos/*/pulls/*/commits) [ -z "$FAKE_COMMITS_FAIL" ] || exit 1; exec "$REAL_GH" api --cache 24h rate_limit --jq "$FAKE_COMMITS as \$d | \$d | $5" ;;
+  api\ repos/*) exec "$REAL_GH" api --cache 24h rate_limit --jq "$FAKE_COMMENTS as \$d | \$d | $5" ;;
   *) echo "stub: 모르는 호출 $*" >&2; exit 1 ;;
 esac
 GH
@@ -196,7 +197,7 @@ j() { # 기대종료코드 모드(github|local) mh 코멘트들 [checks]
   rm -rf "$r/repo/.github"; [ "$2" = github ] && mkdir -p "$r/repo/.github/workflows" && : > "$r/repo/.github/workflows/claude-review.yml"
   got=$(cd "$r/repo" && printf '{"tool_input":{"command":"gh pr merge --squash 12 --match-head-commit %s"}}' "$3" |
     PATH="$r/bin:$PATH" REAL_GH="$real" FAKE_COMMENTS="[$4]" FAKE_CHECKS="${5:-0}" FAKE_AUTHOR="${A-}" FAKE_COMMITS="[${C-}]" FAKE_COMMITS_FAIL="${CF-}" sh "$g" 2>&1); rc=$?
-  [ $rc -eq "$1" ] || { echo "FAIL 판정($1) $2 mh=$3 → $rc $got"; fail=1; }
+  [ $rc -eq "$1" ] || { echo "FAIL 판정($1) $2 mh=$3 → $rc $got"; failed; }
 }
 j 0 github abc1234 "{$bot,body:$ok}"
 j 2 github abc1234 "{$bot,body:$bl}"
@@ -225,7 +226,7 @@ ind() { # update-type 없는 커밋. $1 본문 버전 줄, $2 메타데이터 �
 fu='- dependency-name: fast-uri\n  dependency-version: 3.1.9\n  dependency-type: indirect'
 dj() { # 기대종료코드 [사유에 들어 있어야 할 글자]
   j "$1" github abc1234 "{$usr,body:$ok}"
-  [ -z "${2-}" ] || case "$got" in *"$2"*) ;; *) echo "FAIL 사유에 '$2' 없음 → $got"; fail=1 ;; esac
+  [ -z "${2-}" ] || case "$got" in *"$2"*) ;; *) echo "FAIL 사유에 '$2' 없음 → $got"; failed ;; esac
 }
 # TC#23 Dependabot 이 아닌 커밋(작성자·서명)이 있으면 막고 recreate 를 안내한다
 grp version-update:semver-patch; C="$C,{author:{login:\"me\"},committer:{login:\"web-flow\"},commit:{verification:{verified:true},message:\"Merge branch main\"}}"; dj 2 recreate
@@ -279,7 +280,7 @@ sj() { # 기대종료코드 대상번호 설명
   rm -rf "$r/repo/.github"; mkdir -p "$r/repo/.github/workflows"; : > "$r/repo/.github/workflows/claude-review.yml"
   got=$(cd "$r/repo" && printf '{"tool_input":{"command":"gh stack merge %s --squash --yes"}}' "$2" |
     PATH="$r/bin:$PATH" REAL_GH="$real" FX="$fx" sh "$g" 2>&1); rc=$?
-  [ $rc -eq "$1" ] || { echo "FAIL TC#99($1) $3 → $rc $got"; fail=1; }
+  [ $rc -eq "$1" ] || { echo "FAIL TC#99($1) $3 → $rc $got"; failed; }
 }
 base; sj 0 12 "아래 PR 11 과 대상 12 모두 통과"
 base; blc 11; sj 2 12 "아래 PR 의 Blocking"
@@ -303,8 +304,8 @@ mr="$r/method"; rm -rf "$mr"; mkdir -p "$mr" && git -C "$mr" init -q || { echo "
 tm() { # CLAUDE.md 내용(- 면 파일 없음) 기대값 명령
   rm -f "$mr/CLAUDE.md"; [ "$1" = - ] || printf '%b' "$1" > "$mr/CLAUDE.md"
   got=$(cd "$mr" && printf '{"tool_input":{"command":"%s"}}' "$3" | sh "$g" --parse 2>&1); rc=$?
-  if [ "$2" = deny ]; then [ $rc -eq 2 ] || { echo "FAIL TC#130(deny 기대) [$1] $3 → $got"; fail=1; }
-  else [ $rc -eq 0 ] && [ "$got" = "$2" ] || { echo "FAIL TC#130($2) [$1] $3 → $rc $got"; fail=1; }; fi
+  if [ "$2" = deny ]; then [ $rc -eq 2 ] || { echo "FAIL TC#130(deny 기대) [$1] $3 → $got"; failed; }
+  else [ $rc -eq 0 ] && [ "$got" = "$2" ] || { echo "FAIL TC#130($2) [$1] $3 → $rc $got"; failed; }; fi
 }
 rb='## GIT\n\n- 머지 방식: `rebase` → 설명\n'
 tm "$rb" '12 -' 'gh pr merge 12 --rebase'
@@ -332,7 +333,7 @@ sk="$(dirname "$0")/../plugins/adk/skills"
 n=0
 for c in $(grep -rhoE '`gh pr merge [^`]*`' "$sk" --include=*.md | tr ' ' ''); do
   n=$((n + 1)); c=$(printf '%s' "$c" | tr '' ' ')
-  case "$c" in '`gh pr merge --'*) ;; *) echo "FAIL TC#142 allow 접두와 맞지 않는 merge 명령: $c"; fail=1 ;; esac
+  case "$c" in '`gh pr merge --'*) ;; *) echo "FAIL TC#142 allow 접두와 맞지 않는 merge 명령: $c"; failed ;; esac
 done
-[ "$n" -gt 0 ] || { echo "FAIL TC#142 스킬에서 merge 명령을 찾지 못함"; fail=1; }
+[ "$n" -gt 0 ] || { echo "FAIL TC#142 스킬에서 merge 명령을 찾지 못함"; failed; }
 [ $fail -eq 0 ] && echo PASS-판정 || exit 1

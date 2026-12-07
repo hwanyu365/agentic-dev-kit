@@ -5,11 +5,10 @@
 deny() { echo "merge 차단: $*" | tr -d '\002\003' >&2; exit 2; }
 pass() { [ "$mode" = --parse ] && echo none; exit 0; }
 mode=${1-}
-here=$(cd "$(dirname "$0")" && pwd)
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 . "$here/hook-lib.sh"
 # 해석 실패는 gh 글자가 보일 때 막는다 → merge 글자를 쪼갠 명령 치환도 막는다.
 load gh
-xu=$(printf '\002'); xq=$(printf '\003')
 
 found=""; kind=""; margs=""; ghexp=""
 while IFS= read -r line; do

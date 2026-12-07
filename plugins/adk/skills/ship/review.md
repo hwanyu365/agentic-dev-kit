@@ -4,7 +4,7 @@
 `template/.github/workflows/claude-review.yml` 의 prompt 와 같은 기준이다. 실행 환경에 따른 부분만 다르다.
 - 요약 전달: CI 는 파일에 써서 PR 코멘트로 올리고, 여기서는 반환한다.
 - 이전 HEAD: CI 는 `fetch-depth: 1` 이라 이전 HEAD 를 읽지 못해 전체를 본다.
-- 결론의 검증 실행: CI 리뷰는 러너에 런타임이 없고 같은 PR 의 CI 가 검증을 돌리므로 돌리지 않는다.
+- 결론의 검증 실행: 두 곳 모두 검증 명령·테스트는 실행하지 않는다. CI 는 같은 PR 의 CI 결과가, 여기서는 부르는 쪽이 넘긴 통과 기록이 근거다.
 
 ```
 REPO: <owner/repo>
@@ -58,7 +58,7 @@ HEAD: <PR head SHA>
 - 항목 — 닫는 조건: 관측할 것. 공허해지는 시험 조건. 없으면 `없음.`
 ## 결론
 - Blocking 유무와 머지 판정
-- 실제로 돌린 명령과 결과 / 돌리지 못한 것 (돌릴 수 있는 검증 명령·테스트는 돌린다. 남기는 것은 막힌 이유와 필요한 것을 적는다)
+- 실제로 돌린 명령과 결과 / 돌리지 못한 것 (검증 명령·테스트는 실행하지 않는다 → 작업 메시지의 통과 기록을 적는다. 남기는 것은 막힌 이유와 필요한 것을 적는다)
 ```
 
 ## 로컬 리뷰 (`/adk:ship` 1-1)
@@ -67,5 +67,7 @@ HEAD: <PR head SHA>
   - `PR NUMBER`: 이 브랜치의 PR 번호, 아직 없으면 없음. `HEAD`: push 할 로컬 `git rev-parse HEAD`
   - 범위: `git diff --merge-base origin/<개발 브랜치>` 과 미추적 파일 (개발 브랜치는 `CLAUDE.md` GIT 절, 없으면 `main`)
   - "이전 라운드" 단계는 PR 이 없으면 건너뛴다 → PR 코멘트가 아직 없다
+- 블록 앞에 `sh .claude/hooks/verify.sh --check` 의 결과(통과 기록: 지금 작업 트리가 마지막 검증 통과 트리와 같은지)를 한 줄로 붙인다. 실패면 `verify.sh` 를 먼저 돌린다 → agent 는 검증 명령·테스트를 실행하지 않는다.
+- agent 가 도는 동안 세션은 그 워크트리를 바꾸지 않는다 → agent 가 읽는 파일이 리뷰할 HEAD 와 어긋나지 않는다. 고칠 것은 agent 가 끝난 뒤 반영한다.
 - Blocking·Should Fix 가 0건이 된 뒤 push 한다. 반환된 요약은 push 뒤 PR 코멘트로 남긴다 (`/adk:ship` 3) → `HEAD:` 가 push 한 head 와 같아 merge 게이트가 현재 head 의 요약으로 읽는다.
 - 로컬 리뷰가 찾은 우회·오탐 입력은 테스트로 고정한다.
