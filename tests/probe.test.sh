@@ -1,5 +1,6 @@
 #!/bin/sh
 # 런타임 관문의 격리 확인용 워크플로 생성 검사: 렌더한 리뷰 워크플로와 같은 격리 설정에서 프롬프트·허용 도구만 바뀌는지 본다.
+. "$(dirname "$0")/git-env.sh"
 A=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT

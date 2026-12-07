@@ -1,5 +1,6 @@
 #!/bin/sh
 # mutation 실행기 자체 검사: 잡힌 mutation 만 통과시키고, 적용되지 않거나 살아남은 mutation 은 실패시키는지 본다.
+. "$(dirname "$0")/git-env.sh"
 A=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT

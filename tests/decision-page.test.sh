@@ -1,5 +1,6 @@
 #!/bin/sh
 # 결정 페이지 틀(plugins/adk/skills/decide/templates/decision-page.html)의 로직과 구조를 검사한다.
+. "$(dirname "$0")/git-env.sh"
 R=$(cd "$(dirname "$0")/.." && pwd)
 P=$R/plugins/adk/skills/decide/templates/decision-page.html
 fail=0

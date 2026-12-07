@@ -1,5 +1,6 @@
 #!/bin/sh
 # 플러그인 hooks/auto-continue.sh(Stop)·auto-prompt.sh(UserPromptSubmit) 검사: 임시 저장소에서 hook 입력(JSON 원문)과 .adk 파일 유무를 바꿔 출력·파일을 비교한다.
+. "$(dirname "$0")/git-env.sh"
 R=$(cd "$(dirname "$0")/.." && pwd)
 h=$R/plugins/adk/hooks/auto-continue.sh
 hp=$R/plugins/adk/hooks/auto-prompt.sh

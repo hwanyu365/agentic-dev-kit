@@ -1,5 +1,6 @@
 #!/bin/sh
 # 템플릿 .githooks/pre-commit 검사: 실제 저장소·워크트리에서 git commit 을 돌려, 커밋되는 작업 트리 기준으로 막는지 본다.
+. "$(dirname "$0")/git-env.sh"
 W=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template
 fail=0
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT
@@ -106,6 +107,15 @@ t "hook 경로가 틀린 클론의 확인은 설정을 바꾸지 않음" "$(git 
 mkdir -p "$r/o/.claude/hooks" "$r/o/.githooks" && cp "$r/m/.claude/hooks/hooks-path.sh" "$r/o/.claude/hooks/" && cp "$W/.githooks/pre-commit" "$r/o/.githooks/" && git -C "$r/o" init -q
 t "hook 경로가 비어 있는 클론의 커밋 직전 확인" "$(cd "$r/o" && sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 2
 t "커밋 직전 확인은 빈 hook 경로를 설정하지 않음" "$(git -C "$r/o" config --get core.hooksPath)" ""
+# TC#137 전역에만 다른 hook 경로가 있으면 로컬을 덮지 않고, 그 저장소에서 전역 hook 이 꺼진다는 것과 함께 안내한다
+mkdir -p "$r/q/.claude/hooks" "$r/q/.githooks" && cp "$r/m/.claude/hooks/hooks-path.sh" "$r/q/.claude/hooks/" && cp "$W/.githooks/pre-commit" "$r/q/.githooks/" && git -C "$r/q" init -q
+printf '[core]\n\thooksPath = /elsewhere\n' > "$r/gg"
+o=$(cd "$r/q" && GIT_CONFIG_GLOBAL="$r/gg" sh .claude/hooks/hooks-path.sh 2>&1); rc=$?
+t "TC#137 전역에만 다른 hook 경로 → 실패" "$rc" 2
+t "TC#137 로컬 hook 경로는 그대로 비어 있음" "$(git -C "$r/q" config --local --get core.hooksPath)" ""
+case "$o" in *"git config --local core.hooksPath .githooks"*) ;; *) echo "FAIL TC#137 안내에 --local 설정 명령 없음: $o"; fail=1 ;; esac
+case "$o" in *"꺼진다"*) ;; *) echo "FAIL TC#137 안내에 전역 hook 이 꺼진다는 문구 없음: $o"; fail=1 ;; esac
+t "TC#137 커밋 직전 확인도 실패" "$(cd "$r/q" && GIT_CONFIG_GLOBAL="$r/gg" sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 2
 t "hook 경로가 맞는 클론의 커밋 직전 확인" "$(cd "$r/m" && sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 0
 
 # 세션 시작 hook 과 pre-commit 을 건너뛰는 명령의 deny

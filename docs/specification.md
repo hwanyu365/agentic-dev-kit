@@ -22,3 +22,4 @@
 | 결정 페이지(`/adk:decide`)의 블록 구성·결정 모음·발행·`/adk:spec` 연결을 고친다 | `spec_decide.md` §3·§6 |
 | 완전 자동화 실행(`/adk:auto`)·이어 가기 Stop hook 을 고친다 | `spec_auto-mode.md` §3·§6 |
 | 플러그인 차단 hook 의 실패 처리를 고친다 | `spec_plugin-hooks.md` §3·§6 |
+| git hook 경로 안내·테스트의 git 설정 격리를 고친다 | `spec_hook-path.md` §3·§6 |

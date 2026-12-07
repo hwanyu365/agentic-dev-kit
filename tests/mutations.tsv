@@ -19,7 +19,7 @@ plugins/adk/template/.claude/hooks/verify.sh	&& [ -z "$out" ]	  out=$(git diff -
 plugins/adk/template/.claude/hooks/verify.sh	printf '%s\n' "$now" > "$stamp" ||	  printf '%s\n' "$now" | tee "$full" > "$stamp" || { rm -f "$stamp"; exit 1; }	tests/verify.test.sh
 plugins/adk/template/.claude/hooks/hooks-path.sh	[ "$hp" = .githooks ] && [ -x .githooks/pre-commit ] && exit 0	exit 0	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/hooks-path.sh	[ -z "$own" ] ||	:	tests/pre-commit.test.sh
-plugins/adk/template/.claude/hooks/hooks-path.sh	*) echo "core.hooksPath 가 $hp	*) ;;	tests/pre-commit.test.sh
+plugins/adk/template/.claude/hooks/hooks-path.sh	    exit 2 ;;	    ;;	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/hooks-path.sh	[ -x .githooks/pre-commit ] || chmod	:	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/hook-lib.sh	segs=$(printf '%s' "$input" | LC_ALL=C awk -v needle	  segs=$(printf '%s' "$input" | LC_ALL=C awk -v needle="$1" -f "$here/segments.awk")	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/hook-lib.sh	[ "$e" = "명령을 읽지 못함" ] && deny	:	tests/merge-gate.test.sh

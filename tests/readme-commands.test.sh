@@ -1,5 +1,6 @@
 #!/bin/sh
 # TC#16 README 명령 표의 `/adk:<이름>` 행 집합이 plugins/adk/skills/ 의 스킬 폴더 집합과 같아야 한다.
+. "$(dirname "$0")/git-env.sh"
 r=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 want=$(for d in "$r"/plugins/adk/skills/*/; do basename "$d"; done | LC_ALL=C sort)
 have=$(grep -o '^| `/adk:[a-z0-9-]*' "$r/README.md" | sed 's/^| `\/adk://' | LC_ALL=C sort -u)
