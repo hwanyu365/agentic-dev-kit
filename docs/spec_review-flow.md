@@ -73,13 +73,14 @@
   - 라운드: 조사(ship 3) → 반영(amend + `push --force-with-lease`, `local` 이면 push 전 로컬 재리뷰) → 회신·resolve(FR#7) → "리뷰 대응" 코멘트(ship 3-2) → 지적한 리뷰어마다 재리뷰 요청(ship 3-5)
   - 반영 판단은 조사로 사실인 지적을 권장안대로 처리한다. 후속 건은 ship 3-1 대로 이슈로 등록한다 → 스킬 실행이 권장안 위임이다.
   - 멈추고 보고: 반영이 PRD·스펙 변경을 부르는 지적, 스펙에 없는 결정, 먼저 묻는 예외, ship 3-4 중단 판정, CI 같은 원인 2회 실패
-  - merge: 처리할 지적 없음 + ship 3-5 의 승인 조건(현재 head 승인, 대기 중 재리뷰 요청 없음) + CI 통과 + 현재 head 요약 → merge 게이트 → squash merge → ship 5 정리
+  - merge: 처리할 지적 없음 + ship 3-5 의 승인 조건(현재 head 승인, 대기 중 재리뷰 요청 없음) + CI 통과 + 현재 head 요약 → merge 게이트 → 머지 방식(CLAUDE.md GIT 절)으로 merge → ship 5 정리
 - `FR#7` [요구사항] 사람 리뷰 스레드는 agent 가 회신한 뒤 resolve 한다.
   - 회신 내용(반영 커밋 SHA / 미반영 근거 / 이슈 번호)은 ship 3-5 그대로다.
   - 템플릿 자율 범위 절은 사용자 전역 규칙이 resolve 주체를 달리 정해도 이 표를 따른다고 적는다 → 특정 전역 규칙 문구는 인용하지 않는다.
 - `FR#8` [요구사항] README 명령 표는 `plugins/adk/skills/` 의 스킬마다 한 행을 둔다.
-- `FR#9` [요구사항] 템플릿 `.claude/settings.json` allow 에 `gh pr ready`·`gh pr merge --squash`·`gh stack merge`·`gh stack view`·`git worktree remove` 를 자율 범위와 관계없이 둔다 → 두 값 모두 ready·merge 를 묻지 않고 한다.
+- `FR#9` [요구사항] 템플릿 `.claude/settings.json` allow 에 `gh pr ready`·`gh pr merge --<머지 방식>`·`gh stack merge`·`gh stack view`·`git worktree remove` 를 자율 범위와 관계없이 둔다 → 두 값 모두 ready·merge 를 묻지 않고 한다.
   - `gh pr merge`·`gh stack merge` 는 그대로 merge 게이트 hook 을 거친다.
+  - 스킬이 지시하는 `gh pr merge` 명령은 `gh pr merge --<머지 방식>` 으로 시작한다 → allow 는 접두 규칙이라 인자 순서가 다르면 기본 모드는 승인을 묻고 dontAsk 는 거부한다
 - `FR#10` [요구사항] `/adk:ship` 4-b 의 merge 는 `--delete-branch` 를 붙이지 않고, 5 에서 main 클론 기준으로 워크트리 → 로컬 브랜치 → 남아 있는 원격 브랜치 순으로 지운다 [as-built: 워크트리가 있는 브랜치의 `gh pr merge --delete-branch` 는 merge 뒤 `cannot delete branch … used by worktree` 로 실패]
 - `FR#11` [요구사항] 리뷰 job 이 따르는 지시(템플릿·adk `claude-review.yml` prompt, `/adk:ship` review.md)의 `gh pr view` 는 `--json <필드>` 로 읽을 필드를 정한다 → job 의 `permissions` 안에서 동작한다 [as-built: 리뷰 job 에서 `gh pr view --comments` 가 check 상태 조회 중 `Resource not accessible by integration` 으로 실패]
   - 이전 라운드 읽기: `gh pr view <번호> --json body,comments`
@@ -101,7 +102,7 @@
   - base 만 앞 PR 의 브랜치로 지정한 PR 은 스택으로 인정되지 않는다 → 스택 merge 가 동작하지 않는다
   - 만들기: `gh stack submit --auto`(새 PR 은 draft) 또는 이미 있는 PR 을 `gh stack link <아래> <위>` → 스택의 base 는 기본 브랜치다 [as-built: 시험 저장소에서 `gh stack link` 가 맨 아래 PR 의 base 를 기본 브랜치로 바꿈]
   - ready·리뷰·CI 판정은 PR 마다 ship 3·4 그대로다
-  - merge: 스택 PR 은 `gh stack merge <PR> --squash --yes` 로 아래부터 그 PR 까지 merge 한다 → merge 게이트가 대상 PR 마다 판정한다 (merge 게이트 스펙 FR#8~FR#10). `gh pr merge` 는 스택 PR 에 쓰지 않는다
+  - merge: 스택 PR 은 `gh stack merge <PR> --<머지 방식> --yes` 로 아래부터 그 PR 까지 merge 한다 → merge 게이트가 대상 PR 마다 판정한다 (merge 게이트 스펙 FR#8~FR#10). `gh pr merge` 는 스택 PR 에 쓰지 않는다
   - 스택 전체가 승인된 뒤 새 지적이 오면 저장소 소유자에게 두 선택지를 보고한다: 스택을 다시 쌓아 반영·재승인 / 먼저 merge 하고 남은 지적은 후속 PR 하나로 처리
   - 다시 쌓아 승인이 풀린 PR 은 지적이 없던 PR 이어도 재리뷰를 요청한다
   - `gh-stack` 확장이 없으면 설치를 안내하고 멈춘다 → 의존 PR 을 base 지정만으로 만들지 않는다
@@ -161,6 +162,7 @@ flowchart TB
 | TC#83 | FR#12 | `@claude` 확인 워크플로가 렌더한 `claude.yml` 과 트리거 문구·판정 step·action step id 만 다름. 판정 줄에 작업 트리 수정 Bash(`edit=`) 결과가 있음 | `tests/probe.test.sh` |
 | TC#84 | FR#12 | 시험 PR 코멘트로 부른 `@claude` 확인 워크플로에서 `edit=denied outside=denied`, mode 는 `default` 또는 `acceptEdits`(auto 아님). 진행 코멘트가 깨운 건너뛴 run 은 고르지 않음 | `tests/runtime.sh` (version 올림 PR 의 CI `runtime` job) |
 | TC#101 | FR#13 FR#9 | 템플릿 `CLAUDE.md`·`/adk:ship` 2·4-b·`/adk:watch` 4·README 가 같은 스택 흐름(스택 만들기, `gh stack merge` merge, 승인 뒤 새 지적의 두 선택지, 재쌓기 뒤 재리뷰 요청, 확장 없을 때 멈춤)을 적고, 템플릿·adk `settings.json` allow 에 `gh stack merge`·`gh stack view` 가 있음 | (수동) 대조 |
+| TC#142 | FR#9 | 스킬 문서의 `gh pr merge …` 명령 예가 모두 `gh pr merge --` 로 시작하고, 하나도 찾지 못하면 실패 | `tests/merge-gate.test.sh` |
 | TC#102 | FR#13 | 시험 저장소에서 bot 이 연 PR 두 개를 `gh stack link` 로 묶으면 스택이 만들어지고 맨 아래 PR 의 base 가 기본 브랜치가 됨 | (수동) 2026-11-20 관측: 스택 #40, PR#38 base `stk-base` → `main` |
 | TC#22 | FR#2 | `local` 렌더 결과에 `claude-review.yml`·`claude.yml` 없음, `github` 렌더 결과에 있음 | (수동) `/adk:init` 렌더 확인 |
 | TC#87 | FR#4 | ready 직후 `reviewRequests` 가 비면 30초 간격 3번까지 다시 조회하고, 그래도 비면 보고에 "리뷰 요청 없음" 과 CODEOWNERS 유무가 함께 있음. CODEOWNERS 로 늦게 붙은 리뷰어는 보고에 들어감 | (수동) CODEOWNERS 를 둔 저장소에서 bot 이 연 draft PR 을 ready 로 바꾸고 4-a 의 조회 명령을 실행. PR 작성자가 CODEOWNERS 와 같은 계정이면 요청이 붙지 않는다 |
@@ -172,3 +174,5 @@ flowchart TB
 - GH-77: 의존 PR 을 `gh stack` 스택으로 묶고 `gh stack merge` 로 merge
 - GH-81: 감시 수집이 수정된 코멘트를 다시 잡고, 기준 시각 조회 오류에서 멈춤
 - GH-86: TC#88 의 기준 시각 조회 단언을 양성으로, 세션이 만든 글은 id 로 뺌
+- GH-125: pr 모드 merge·allow·스택 merge 를 머지 방식으로
+- GH-126: 스킬의 `gh pr merge` 명령이 allow 접두 규칙으로 시작

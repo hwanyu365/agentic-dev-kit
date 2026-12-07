@@ -76,7 +76,7 @@
   When  다음 작업을 고른다
   Then  진행 중인 이슈(브랜치·워크트리·PR 이 있음)를 먼저 잇고, 그다음 열린 Dependabot PR(/adk:deps) → needs-owner·auto-run 라벨이 없는 열린 이슈 중 오래된 것 순서로 고른다
   When  고를 것이 없다
-  Then  검토한다: 외부 자료(source)와 지금 기능의 대조, 대상 SW 를 run 대로 실행해 기능을 구동한 관측, 저장소 안 확인(스펙과 동작 대조, main CI 실패, 스펙의 미확인 항목 태그, handoff 보류 후보, 지난 리뷰 Nits)으로 신규 기능·개선점·결함을 찾는다
+  Then  검토한다: 외부 자료(source)와 지금 기능의 대조, 대상 SW 를 run 대로 실행해 기능을 구동한 관측, 저장소 안 확인(스펙과 동작 대조, 개발 브랜치 CI 실패, 스펙의 미확인 항목 태그, handoff 보류 후보, 지난 리뷰 Nits)으로 신규 기능·개선점·결함을 찾는다
   And   결함은 실행·테스트로 재현한 것만 결함으로 등록한다
   And   찾은 항목을 auto 라벨 이슈로 등록하고 바로 그 이슈로 진행한다
   And   열린 이슈(needs-owner 포함)·최근 닫힌 이슈와 같은 항목은 새로 등록하지 않는다 → 건너뛴 항목·소유자가 닫은 항목이 다시 올라오지 않는다
@@ -89,7 +89,7 @@
 
   ```
   Given 고른 이슈
-  Then  /adk:spec → /adk:tdd → /adk:verify → /adk:ship 을 거치고, ship 의 마지막 단계는 자율 범위 값대로다 (merge: squash merge, pr: ready 후 실행 기록에 남기고 다음 이슈)
+  Then  /adk:spec → /adk:tdd → /adk:verify → /adk:ship 을 거치고, ship 의 마지막 단계는 자율 범위 값대로다 (merge: 머지 방식(CLAUDE.md GIT 절)으로 merge, pr: ready 후 실행 기록에 남기고 다음 이슈)
   And   CI·리뷰 대기는 백그라운드 명령으로 기다린다
   And   이슈 하나가 끝나면 처리 수를 1 올리고 실행 기록 이슈에 결과·PR·고른 권장안·건너뛴 것을 코멘트하고 handoff 를 갱신한다 → 압축·세션 교체 뒤에도 이어 간다
   ```
@@ -127,7 +127,7 @@
 - `FR#8` [요구사항] 배포 (소유자 결정 2026-12-06: D7)
 
   ```
-  Given 종료 단계이고 이번 실행에서 main 에 merge 된 변경이 있다
+  Given 종료 단계이고 이번 실행에서 개발 브랜치에 merge 된 변경이 있다
   Then  CLAUDE.md 에 배포 절이 있으면 그 절대로, 없으면 /adk:release 절차대로 한 번 배포한다. 노트 확인은 받지 않고 노트를 실행 기록에 남긴다
   When  /adk:release 1-1 의 확인하지 않은 수동 TC 가 남거나, 배포가 운영 환경 변경이다
   Then  배포하지 않고 사유를 실행 기록과 needs-owner 이슈로 남긴다
@@ -218,3 +218,4 @@
 - GH-100: auto 모드에서도 이어 감 (데스크톱 앱은 dontAsk 없음). GH-99: 원칙 충돌을 건너뛰기 조건에 추가
 - GH-102·GH-103: 소유자 입력 시작 증명(`.adk/auto-owner`), 백그라운드 작업 허용 목록, 입력 시점 모드 알림, `end=` 종료 기록
 - GH-119: Stop hook 이 허용 목록 밖으로 판정한 작업을 이유에 적음
+- GH-125: 개발 브랜치·머지 방식 서술을 cycle.md 와 맞춤

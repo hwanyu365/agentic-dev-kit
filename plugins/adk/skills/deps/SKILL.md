@@ -46,7 +46,7 @@ argument-hint: "[PR 번호]"
 ## 4. 판정
 
 - Blocking·Should Fix 가 0건이고 1 의 조건을 모두 만족할 때만 다음으로 간다. 아니면 요약의 항목과 함께 보고하고 멈춘다.
-- `merge`: `gh pr merge <번호> --<머지 방식> --match-head-commit <head>` → merge 게이트를 거친다. 머지 방식은 `CLAUDE.md` GIT 절의 `머지 방식:` 값이고, 줄이 없으면 `squash` 다.
+- `merge`: `gh pr merge --<머지 방식> <번호> --match-head-commit <head>` → merge 게이트를 거친다. 머지 방식은 `CLAUDE.md` GIT 절의 `머지 방식:` 값이고, 줄이 없으면 `squash` 다.
   - 게이트가 막으면 사유를 그대로 보고한다. 우회하지 않는다.
 - `pr`: 요약을 남긴 상태로 보고하고 멈춘다 → merge 는 팀원 승인 뒤 저장소 소유자가 한다.
 
