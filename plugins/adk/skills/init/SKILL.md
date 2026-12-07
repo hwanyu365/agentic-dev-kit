@@ -37,7 +37,9 @@ disable-model-invocation: true
 | `{{RELEASE_CMD}}` | 태그 시 산출물 빌드·배포 명령 | 없으면 step 삭제 |
 | `{{MATURITY}}` | poc / alpha / beta / ga | alpha |
 | `{{AUTONOMY}}` | 팀원 리뷰가 있는지 → pr (ready 까지 자동, 팀원 리뷰 대응·merge 는 `/adk:watch`) / merge (팀원 리뷰 없음, merge 까지 자동) | pr |
-| `{{BRANCH_STRICT}}` | merge 전 브랜치 최신 요구(strict) → 켬 (합친 결과를 merge 전에 검사, merge 마다 열린 PR rebase·CI) / 끔 (대기 없음, merge 뒤 `main` CI) | 끔. 5 의 재승인 판정·merge queue 안내를 함께 보여 준다 |
+| `{{BRANCH_STRICT}}` | merge 전 브랜치 최신 요구(strict) → 켬 (합친 결과를 merge 전에 검사, merge 마다 열린 PR rebase·CI) / 끔 (대기 없음, merge 뒤 개발 브랜치 CI) | 끔. 5 의 재승인 판정·merge queue 안내를 함께 보여 준다 |
+| `{{BASE_BRANCH}}` | 개발 브랜치 (PR 의 base, 검증·태그 기준) | `gh repo view --json defaultBranchRef` |
+| `{{MERGE_METHOD}}` | PR 을 merge 하는 방식 → squash / rebase / merge (merge commit). 독립 PR 과 스택이 같은 값을 쓴다 | squash. 자율 범위 `merge` 면 묻지 않고 squash (리뷰 반영이 새 커밋으로 쌓인다) |
 | `{{REVIEWER}}` | GitHub 에서 Claude(`@claude`·자동 리뷰)를 쓸 수 있고 쓰려는지 → github (로컬 리뷰 없이 PR 의 Claude 리뷰) / local (push 전 로컬 세션의 subagent 리뷰) | github |
 
 ## 3. 적용
@@ -54,6 +56,7 @@ disable-model-invocation: true
   - dependabot 에 스택의 `package-ecosystem` 을 `github-actions` 항목과 같은 형식(월 1회, 생태계마다 group 하나)으로 추가한다.
   - `{{AUTONOMY}}` 는 CLAUDE.md 자율 범위 표와 대체 글머리에서 고르지 않은 값의 행·줄을 지운다. "리뷰 조사 (두 값 공통)" 은 남긴다.
   - `{{REVIEWER}}` 는 CLAUDE.md "리뷰" 에서 고르지 않은 값의 글머리를 지운다. `local` 이면 `claude.yml`·`claude-review.yml` 을 복사하지 않고, CLAUDE.md GIT 절의 `@claude` 글머리 묶음도 지운다.
+  - `{{MERGE_METHOD}}` 는 `squash`·`rebase`·`merge` 중 하나만 받고, 그 밖의 답은 다시 묻는다 → merge 게이트가 그 밖의 값이면 모든 merge 를 막는다.
 - `docs/spec_{function}.md.example` 은 첫 UC 스펙을 쓸 때 복사하도록 그대로 둔다.
 
 ## 4. 확인
@@ -63,7 +66,7 @@ disable-model-invocation: true
   - 기존 스펙이 있으면 추적성 검사가 형식(`docs/rules_spec.md` §2.3) 위반을 낼 수 있다 → 위반 목록을 보여 주고, 스펙을 고칠지 성숙도를 `poc` 로 둘지 묻는다.
     - 고치기로 하면 형식 이전은 이 적용과 별도 이슈·PR 로 먼저 한다 → TC 번호 변경은 테스트 이름까지 바뀌어 틀 적용과 섞으면 리뷰할 수 없다.
     - 형식 이전 PR 은 같은 스펙 파일을 고치는 열린 PR 이 있는지 먼저 조회한다.
-    - 형식 이전 PR 은 플러그인 템플릿의 `spec-trace.sh` 를 로컬에서 `-b origin/main` 으로 돌려 E 0건을 확인한다 → 그 PR 의 CI 에는 새 검사기가 아직 없다. 범위는 템플릿 `verify.sh` 와 같게 둔다 → `-b` 없이 돌리면 범위 밖에 원래 있던 `[확인필요]` 까지 E 가 된다.
+    - 형식 이전 PR 은 플러그인 템플릿의 `spec-trace.sh` 를 로컬에서 `-b origin/<개발 브랜치>` 로 돌려 E 0건을 확인한다 → 그 PR 의 CI 에는 새 검사기가 아직 없다. 범위는 템플릿 `verify.sh` 와 같게 둔다 → `-b` 없이 돌리면 범위 밖에 원래 있던 `[확인필요]` 까지 E 가 된다.
     - 저장소의 옛 검사기가 새 형식을 막으면 형식 이전 PR 에 검사기 교체를 함께 넣는다.
     - 틀 적용 PR 은 draft 로 올려 두고, 형식 이전이 merge 된 뒤 rebase 해서 검증을 통과시킨다.
   - 테스트가 하나도 없어서 실패하는 것이면 스모크 테스트 하나를 만들어 통과시킨다. 스펙이 없으므로 `TC#n` 이름 규칙의 예외이고, 첫 스펙의 TC 테스트가 생기면 지운다.
@@ -72,18 +75,12 @@ disable-model-invocation: true
 
 ## 5. 사람이 할 일 목록 출력
 
-- `main` 브랜치 보호: CI job 필수, PR 로만 merge, 관리자 포함 (`gh api` 로 대신 설정할지 묻는다)
-  - 브랜치가 최신인지 요구하는 설정은 고른 `{{BRANCH_STRICT}}` 값대로 둔다. 재승인이 생기는 저장소는 끔을 권한다.
-    - 재승인이 생기는 저장소: 승인이 필요하고(필요 승인 수 1 이상 또는 Code Owner 승인 필수), 새 push 때 승인 해제나 마지막 push 승인 중 하나가 켜져 있다. 아래 둘 중 하나라도 맞으면 해당한다.
-      - 브랜치 보호(`gh api repos/{owner}/{repo}/branches/main/protection`)의 `required_pull_request_reviews`: `required_approving_review_count`, `require_code_owner_reviews`, `dismiss_stale_reviews`, `require_last_push_approval`
-      - ruleset(`gh api repos/{owner}/{repo}/rules/branches/main`)의 `pull_request` 규칙: `required_approving_review_count`, `require_code_owner_review`, `dismiss_stale_reviews_on_push`, `require_last_push_approval`
-      - 조회가 404(설정 없음)나 플랜 미지원 403 이 아닌 이유로 실패하면 해당으로 본다 → 모르는 채로 켜라고 권하지 않는다.
-    - 끄는 이유: PR 하나가 merge 될 때마다 열린 PR 전부가 rebase·push → 승인 해제 → 재승인 대기가 된다. 파일이 겹치지 않는 PR 도 같다.
-    - 끄면 합친 결과는 `main` push CI 가 merge 뒤에 잡는다. merge 전에 막아야 하면 merge queue 를 쓸 수 있는지 먼저 조회한다 → PR 브랜치에 push 하지 않으므로 승인이 유지된다.
+- 개발 브랜치(`{{BASE_BRANCH}}` 로 고른 값) 보호: CI job 필수, PR 로만 merge, 관리자 포함 (`gh api` 로 대신 설정할지 묻는다)
+  - 브랜치가 최신인지 요구하는 설정은 고른 `{{BRANCH_STRICT}}` 값대로 둔다. 재승인이 생기는 저장소는 끔을 권한다. 재승인 판정·끄는 이유·merge queue 안내는 [strict.md](strict.md) 를 따른다.
   - `github` 리뷰면 `claude-review.yml` 의 `review` job 도 필수 check 로 둔다 → 브라우저에서 merge 해도 리뷰 실패·진행 중이면 막힌다.
-  - 브랜치 보호를 쓸 수 없는 저장소(private 무료 플랜: `gh api repos/{owner}/{repo}/branches/main/protection` 이 403)는 이 항목을 건너뛴다 → 설정을 시도하지 않고, merge 조건은 merge 게이트 hook 만 확인한다고 알린다.
+  - 브랜치 보호를 쓸 수 없는 저장소(private 무료 플랜: `gh api repos/{owner}/{repo}/branches/<개발 브랜치>/protection` 이 403)는 이 항목을 건너뛴다 → 설정을 시도하지 않고, merge 조건은 merge 게이트 hook 만 확인한다고 알린다.
   - **미해결 리뷰 대화를 merge 차단 요건으로 만드는 설정은 켜지 않는다.** 지적 하나하나가 차단 요건이 되고, 반영 push 가 리뷰를 다시 깨워 라운드가 끝나지 않는다. 지적은 조사해 판단하고 근거를 남긴다.
-  - 커밋 이력을 선형으로 강제하는 설정도 켜지 않는다 → squash 로 올리는 것은 관례로 지키면 되고, 그 설정은 rebase 를 막지 못해 반쪽이다.
+  - 커밋 이력을 선형으로 강제하는 설정도 켜지 않는다 → 머지 방식은 merge 게이트가 지키고, 그 설정은 squash·rebase 를 구분하지 못해 반쪽이다.
 - Dependabot 알림과 보안 업데이트 켜기 (Settings → Advanced Security). 무료 플랜 private 저장소도 켤 수 있다 (`gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, `.../automated-security-fixes` 로 대신 설정할지 묻는다)
   - `dependabot.yml` 은 버전 따라가기만 한다 → 취약점 알림·수정 PR 은 이 설정이 있어야 온다.
 - Secrets: 릴리스용 비밀값. `github` 리뷰면 `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) 도

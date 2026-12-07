@@ -46,7 +46,7 @@ EOF
 }
 
 rm -f "$stamp"
-if git rev-parse -q --verify origin/main >/dev/null; then sh .github/spec-trace.sh -b origin/main; else sh .github/spec-trace.sh; fi || exit
+if git rev-parse -q --verify origin/{{BASE_BRANCH}} >/dev/null; then sh .github/spec-trace.sh -b origin/{{BASE_BRANCH}}; else sh .github/spec-trace.sh; fi || exit
 if skip; then
   echo "검증 명령 건너뜀 → 마지막 전체 통과($base) 뒤 바뀐 파일이 모두 $skips 범위:"
   printf '  %s\n' "$changed"

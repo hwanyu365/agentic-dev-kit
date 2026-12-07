@@ -2,7 +2,7 @@
 
 `/adk:ship` 5 의 세부 절차다.
 
-- main 클론에서 워크트리 → 로컬 브랜치 → 원격 브랜치 순으로 지우고 `main` 을 갱신한다.
+- main 클론에서 워크트리 → 로컬 브랜치 → 원격 브랜치 순으로 지우고 개발 브랜치(`CLAUDE.md` GIT 절, 없으면 `main`)를 갱신한다.
 
   ```sh
   git -C <main 클론> worktree remove <워크트리>

@@ -65,7 +65,7 @@ HEAD: <PR head SHA>
 
 - 읽기 전용 subagent(`adk:reviewer`)에게 위 블록을 넘긴다. push 전이므로 필드를 이렇게 채운다.
   - `PR NUMBER`: 이 브랜치의 PR 번호, 아직 없으면 없음. `HEAD`: push 할 로컬 `git rev-parse HEAD`
-  - 범위: `git diff --merge-base origin/main` 과 미추적 파일
+  - 범위: `git diff --merge-base origin/<개발 브랜치>` 과 미추적 파일 (개발 브랜치는 `CLAUDE.md` GIT 절, 없으면 `main`)
   - "이전 라운드" 단계는 PR 이 없으면 건너뛴다 → PR 코멘트가 아직 없다
 - Blocking·Should Fix 가 0건이 된 뒤 push 한다. 반환된 요약은 push 뒤 PR 코멘트로 남긴다 (`/adk:ship` 3) → `HEAD:` 가 push 한 head 와 같아 merge 게이트가 현재 head 의 요약으로 읽는다.
 - 로컬 리뷰가 찾은 우회·오탐 입력은 테스트로 고정한다.

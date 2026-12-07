@@ -9,8 +9,9 @@ disable-model-invocation: true
 
 ## 1. 상태 조회
 
-- `git fetch --tags` 후 `main` 이 원격과 같은지, 열린 PR 중 이번 릴리스에 들어가야 하는 것이 없는지 조회한다.
-- `main` 의 최신 CI 가 통과인지 확인한다.
+- 개발 브랜치·머지 방식은 `CLAUDE.md` GIT 절의 `개발 브랜치:`·`머지 방식:` 값이다. 줄이 없으면 `main`·`squash` 다.
+- `git fetch --tags` 후 개발 브랜치가 원격과 같은지, 열린 PR 중 이번 릴리스에 들어가야 하는 것이 없는지 조회한다.
+- 개발 브랜치의 최신 CI 가 통과인지 확인한다.
 - 버전 형식은 `v{major}.{minor}.{patch}`. 저장소 소유자가 준 번호를 쓰고, 없으면 지난 태그 이후 변경으로 제안한다 (기능 추가 → minor, 수정만 → patch).
 
 ## 1-1. 자동 테스트가 없는 TC
@@ -21,12 +22,12 @@ disable-model-invocation: true
 
 ## 2. 노트
 
-- `git log <지난 태그>..origin/main --oneline` 과 merge 된 PR 목록으로 사용자 관점 변경 요약을 만든다. 첫 릴리스면 `git log origin/main --oneline` 전체로 만든다.
+- `git log <지난 태그>..origin/<개발 브랜치> --oneline` 과 merge 된 PR 목록으로 사용자 관점 변경 요약을 만든다. 첫 릴리스면 `git log origin/<개발 브랜치> --oneline` 전체로 만든다.
 - 사용자가 할 일(재설치, 권한 재허용, 설정 변경)이 있으면 맨 위에 둔다.
 
 ## 3. 태그
 
-- 노트를 보여 주고 확인을 받은 뒤 `git tag v<버전> origin/main` → `git push origin v<버전>`
+- 노트를 보여 주고 확인을 받은 뒤 `git tag v<버전> origin/<개발 브랜치>` → `git push origin v<버전>`
 - `gh run watch` 로 Release 워크플로를 끝까지 본다. 실패하면 로그 요약과 원인을 보고하고, 태그를 지우거나 다시 만들지는 묻는다.
 - 성공하면 확인받은 노트로 바꾼다: `gh release edit v<버전> --notes-file <노트 파일>` → 워크플로의 자동 노트에는 "사용자가 할 일" 이 없다.
 

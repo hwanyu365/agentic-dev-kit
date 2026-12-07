@@ -1,6 +1,6 @@
 ---
 name: ship
-description: 검증된 변경을 커밋하고 draft PR 을 만들어 CI·리뷰를 처리한다. 리뷰·CI 를 통과하면 ready 로 바꾸고, CLAUDE.md 의 자율 범위(pr/merge)에 따라 보고에서 멈추거나 squash merge 까지 진행한다. /adk:verify 가 완료로 판정한 뒤 쓴다.
+description: 검증된 변경을 커밋하고 draft PR 을 만들어 CI·리뷰를 처리한다. 리뷰·CI 를 통과하면 ready 로 바꾸고, CLAUDE.md 의 자율 범위(pr/merge)에 따라 보고에서 멈추거나 merge 까지 진행한다. /adk:verify 가 완료로 판정한 뒤 쓴다.
 argument-hint: "[이슈 번호]"
 ---
 
@@ -14,7 +14,7 @@ argument-hint: "[이슈 번호]"
 
 ## 1. 커밋
 
-- 작업 브랜치(`{category}/GH-{번호}`, 하위 이슈는 `GH-{상위}-{하위}`)에서 커밋한다. 아직 `main` 이면 `git switch -c` 로 브랜치를 만든다 → 커밋하지 않은 변경이 그대로 따라온다.
+- 작업 브랜치(`{category}/GH-{번호}`, 하위 이슈는 `GH-{상위}-{하위}`)에서 커밋한다. 아직 개발 브랜치이면 `git switch -c` 로 브랜치를 만든다 → 커밋하지 않은 변경이 그대로 따라온다.
 - 리뷰 반영·CI 수정이 동작을 바꾸면(스펙 항목·TC 가 바뀌어야 하면) 커밋 전에 `/adk:spec` → `/adk:tdd` → `/adk:verify` 를 거친다.
 - 커밋 전 확인
   - `sh .claude/hooks/verify.sh` 가 통과한 뒤 파일을 고치지 않음 → 고쳤으면 pre-commit 이 막으므로 다시 돌린다
@@ -119,7 +119,8 @@ argument-hint: "[이슈 번호]"
 
 ## 4-b. 자율 범위 `merge`
 
-- 4의 ready 뒤 4의 확인과 3-5 해당 여부를 다시 조회하고(해당이면 보고하고 멈춤) `gh pr merge --squash <번호> --match-head-commit <현재 head SHA> --subject "<PR 제목>" --body "<최종 결과 기준 [ISSUE]/[DESC]>"`
+- 4의 ready 뒤 4의 확인과 3-5 해당 여부를 다시 조회하고(해당이면 보고하고 멈춤) `gh pr merge --<머지 방식> <번호> --match-head-commit <현재 head SHA> --subject "<PR 제목>" --body "<최종 결과 기준 [ISSUE]/[DESC]>"`
+  - 개발 브랜치·머지 방식은 `CLAUDE.md` GIT 절의 `개발 브랜치:`·`머지 방식:` 값이다. 줄이 없으면 `main`·`squash` 다.
   - 메시지를 지정하지 않으면 저장소 설정에 따라 PR 의 커밋 메시지가 이어 붙어 중간 상태가 남는다.
 - merge 게이트와 스택 PR 의 merge 는 [merge.md](merge.md) 를 따른다. 막히면 원인을 고치거나 보고하고, hook 을 우회하지 않는다.
 - 먼저 묻는 예외(CLAUDE.md)에 걸리는 변경이면 merge 하지 않고 보고한다.
@@ -127,5 +128,5 @@ argument-hint: "[이슈 번호]"
 
 ## 5. 정리
 
-- merge 됐으면 워크트리·로컬·원격 브랜치를 지우고 `main` 을 갱신한다 → [cleanup.md](cleanup.md). 4-b 는 `--delete-branch` 를 붙이지 않는다.
+- merge 됐으면 워크트리·로컬·원격 브랜치를 지우고 개발 브랜치를 갱신한다 → [cleanup.md](cleanup.md). 4-b 는 `--delete-branch` 를 붙이지 않는다.
 - 상위 이슈(UC)의 하위 이슈가 모두 끝났으면 UC 단위로 보고한다.

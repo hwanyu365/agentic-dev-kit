@@ -32,7 +32,7 @@ plugins/adk/template/.claude/hooks/merge-gate.sh	*) for a in "$@"; do case $a in
 plugins/adk/template/.claude/hooks/merge-gate.sh	case $a in merge) deny	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	-R|--repo|-R*|--repo=*) deny	-R|--repo|-R*|--repo=*) ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	-*) deny "허용하지 않는 gh pr merge 플래그	    -*) ;;	tests/merge-gate.test.sh
-plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$sq" ] || deny "squash 가 아닌 merge	:	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$sq" ] || deny "$mm 가 아닌 merge	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -z "$n" ] || deny "대상 PR 이	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$n" ] || deny "대상 PR 을	*[!0-9]*) n=$(printf '%s' "$a" | sed -n 's#^https://[^ ]*/pull/\([0-9][0-9]*\).*#\1#p') ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	case "$sha" in "$mh"*)	:	tests/merge-gate.test.sh
@@ -172,12 +172,16 @@ plugins/adk/template/.claude/hooks/commit-gate.sh	[ "$unk" != "$1" ] || case $un
 plugins/adk/template/.claude/hooks/commit-gate.sh	case $unk in *"$xq"*) shift; cargs "$@"	    :	tests/commit-gate.test.sh
 plugins/adk/template/.github/workflows/claude-review.yml	--permission-mode default	            --max-turns 60	tests/review-prompt.test.sh
 plugins/adk/template/.github/workflows/claude.yml	--permission-mode acceptEdits	            --max-turns 40	tests/review-prompt.test.sh
-plugins/adk/template/.claude/hooks/merge-gate.sh	[ "$a" = squash ] || deny	:	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	[ "$a" = "$mm" ] || deny	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	-*) deny "허용하지 않는 gh stack merge 플래그	      -*) ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -z "$n" ] || deny "대상이 둘 이상임	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	case "$a" in ''|*[!0-9]*) deny	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -z "$want" ] || deny "--merge-method	:	tests/merge-gate.test.sh
-plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$sq" ] || deny "squash 가 아닌 gh stack merge	:	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$sq" ] || deny "$mm 가 아닌 gh stack merge	:	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	*) deny "CLAUDE.md 머지 방식을 해석하지 못함	case "$mm" in squash) ms=-s ;; rebase) ms=-r ;; merge) ms=-m ;; *) ms=-s ;; esac	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	END { if (n == 0) print "squash"; else if (n == 1) print s }	    END { if (n == 0) print "squash"; else print s }' "$top/CLAUDE.md") || deny "CLAUDE.md 를 읽지 못함"	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	"$ms"|"--$mm") sq=1 ;;	    -s|--squash|"$ms"|"--$mm") sq=1 ;;	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/merge-gate.sh	"--$mm"|"--merge-method=$mm") sq=1 ;;	      --squash|"--$mm"|"--merge-method=$mm") sq=1 ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$n" ] || deny "번호 없는	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ -n "$l" ] || deny	:	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	[ "$2" = - ] || continue	    continue	tests/merge-gate.test.sh

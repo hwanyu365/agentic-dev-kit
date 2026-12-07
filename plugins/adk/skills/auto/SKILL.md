@@ -26,7 +26,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   - `source`: 대상 플랫폼·도메인의 매뉴얼·API 문서·업데이트 기록 URL 또는 경로
   - `run`: 대상 SW 를 로컬·시험 환경에서 실행해 기능을 구동하는 명령과 관측 방법(로그 위치 등)
   - CLAUDE.md·README·지난 실행 기록 이슈에서 찾고, 없으면 소유자에게 묻는다. 없다고 하면 비워 둔다.
-- 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 기본 브랜치)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
+- 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 개발 브랜치 → `CLAUDE.md` GIT 절, 없으면 `main`)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
   - dontAsk 에서는 허용 규칙 밖 호출이 묻지 않고 거부된다 → 파일 편집도 규칙이 있어야 한다. auto 에서는 규칙 밖 호출을 분류기가 판단한다 → 규칙에 있는 호출은 분류기 없이 바로 실행된다.
   - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
   - 경로 규칙은 파일시스템 절대 경로를 `//` 로 시작하고, Windows 경로는 `/e/01_dev` 같은 POSIX 형태로 쓴다.

@@ -1,6 +1,6 @@
 ---
 name: deps
-description: Dependabot PR 을 리뷰하고, 자율 범위 merge 저장소에서 patch·minor 이고 Blocking·Should Fix 가 없으면 squash merge 한다. 열린 Dependabot PR 이 있거나 merge 게이트가 Dependabot PR 을 리뷰 요약 없음으로 막았을 때 쓴다.
+description: Dependabot PR 을 리뷰하고, 자율 범위 merge 저장소에서 patch·minor 이고 Blocking·Should Fix 가 없으면 merge 한다. 열린 Dependabot PR 이 있거나 merge 게이트가 Dependabot PR 을 리뷰 요약 없음으로 막았을 때 쓴다.
 argument-hint: "[PR 번호]"
 ---
 
@@ -46,7 +46,7 @@ argument-hint: "[PR 번호]"
 ## 4. 판정
 
 - Blocking·Should Fix 가 0건이고 1 의 조건을 모두 만족할 때만 다음으로 간다. 아니면 요약의 항목과 함께 보고하고 멈춘다.
-- `merge`: `gh pr merge <번호> --squash --match-head-commit <head>` → merge 게이트를 거친다.
+- `merge`: `gh pr merge <번호> --<머지 방식> --match-head-commit <head>` → merge 게이트를 거친다. 머지 방식은 `CLAUDE.md` GIT 절의 `머지 방식:` 값이고, 줄이 없으면 `squash` 다.
   - 게이트가 막으면 사유를 그대로 보고한다. 우회하지 않는다.
 - `pr`: 요약을 남긴 상태로 보고하고 멈춘다 → merge 는 팀원 승인 뒤 저장소 소유자가 한다.
 
