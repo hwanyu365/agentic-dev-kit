@@ -84,6 +84,14 @@ t "TC#134 해석되지 않는 정규식 줄 → 실패" "$(guard "$W/.github/wor
 cp "$r/sf" "$r/ci/.github/secret-files.regex"; : > "$r/ci/.env"; git -C "$r/ci" add -f .env
 t "TC#134 추적된 비밀 파일 → 실패" "$(guard "$W/.github/workflows/ci.yml")" 1
 
+# TC#136 /adk:verify 의 목록 확인 명령도 정규식 오류를 종료 코드로 드러낸다
+vc=$(awk -F'`' '/secret-files\.regex <\/dev\/null/ { print $2; exit }' "$W/../skills/verify/SKILL.md")
+[ -n "$vc" ] || { echo "FAIL TC#136 verify 에 목록 확인 명령 없음"; fail=1; }
+cp "$r/sf" "$r/ci/.github/secret-files.regex"
+t "TC#136 정상 목록 → 1 이하" "$( (cd "$r/ci" && sh -c "$vc" >/dev/null 2>&1); [ $? -le 1 ] && echo ok)" ok
+printf 'a(\n' >> "$r/ci/.github/secret-files.regex"
+t "TC#136 해석되지 않는 줄 → 2 이상" "$( (cd "$r/ci" && sh -c "$vc" >/dev/null 2>&1); [ $? -ge 2 ] && echo ok)" ok
+
 # 기존 .git/hooks 가 있으면 hook 경로를 바꾸지 않고 실패한다 → 기존 hook 이 조용히 꺼지지 않는다
 mkdir -p "$r/n/.claude/hooks" "$r/n/.githooks" && cp "$r/m/.claude/hooks/"* "$r/n/.claude/hooks/" && cp -r "$r/m/.github" "$r/m/docs" "$r/n/" && cp "$W/.githooks/pre-commit" "$r/n/.githooks/"
 (cd "$r/n" && git init -q && printf '#!/bin/sh

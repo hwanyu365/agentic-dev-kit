@@ -22,7 +22,7 @@
 
 ## 3. 요구사항
 
-- `US#1` [요구사항] 저장소 소유자로서, 적용 저장소가 adk 결함을 찾지 않도록, adk 가 검증을 끝낸 변경만 배포되기를 원한다. → FR#1~FR#9
+- `US#1` [요구사항] 저장소 소유자로서, 적용 저장소가 adk 결함을 찾지 않도록, adk 가 검증을 끝낸 변경만 배포되기를 원한다. → FR#1~FR#10
 - `FR#1` [요구사항] PR·main push 마다 `tests/*.test.sh` 를 세 환경에서 돌린다: ubuntu gawk, ubuntu mawk(PATH 앞 `awk -> mawk`), macOS `/usr/bin/awk`.
   - 각 환경은 실제로 쓴 `awk` 를 로그에 남기고, 기대한 구현이 아니면 실패한다 → 공허한 통과 방지
 - `FR#2` [요구사항] 보안 경계 조건마다 그 조건을 지운 사본에서 지정한 테스트가 실패해야 한다.
@@ -73,6 +73,8 @@
   ```
 
   - 파이프라인 끝 명령의 종료 코드만 보이므로 대조 전에 목록 파일만 따로 grep 에 넣어 본다
+- `FR#10` [요구사항] `/adk:verify` 의 로컬 비밀 파일 확인은 `.github/secret-files.regex` 를 grep 이 정규식으로 해석하지 못하면 멈춘다 (NFR#1).
+  - 대조 결과 "0건" 만 보면 정규식 오류의 빈 출력이 통과로 읽힌다 → 대조 전에 목록 파일만 grep 에 넣는 명령의 종료 코드를 먼저 본다
 - `NFR#1` [요구사항] 모든 관문은 fail-closed 다. 입력·secret·대상이 없으면 통과가 아니라 실패한다.
 - `NFR#2` [요구사항] 필수 check 이름 `test` 를 유지한다 → ruleset 을 바꾸지 않아도 새 job 이 merge 를 막는다.
 - `NFR#3` [요구사항] Claude 실행(구독 사용량)은 version 을 올린 PR 과 수동 실행에서만 생긴다.
@@ -145,6 +147,7 @@ flowchart TB
 | TC#79 | FR#8 | PR run 의 `checks` 로그에 Guard secrets step 이 돌고 통과 | (수동) CI 로그 확인. 맞는 파일이 없는 트리의 통과는 검출 경로를 보이지 않는다 → 검출은 템플릿과 같은 코드임으로 갈음 |
 | TC#133 | FR#9 | 렌더 저장소에서 해석되지 않는 줄을 더한 정규식 → 비밀 파일 없는 커밋도 막힘, 줄을 지우면 통과 | `tests/pre-commit.test.sh` |
 | TC#134 | FR#8 | 템플릿 `ci.yml` 의 `Guard secrets` run 을 꺼내 시험 저장소에서 실행: 해석되지 않는 줄 → 실패, 비밀 파일 추적 → 실패, 맞는 파일 없음 → 통과 | `tests/pre-commit.test.sh` |
+| TC#136 | FR#10 | `/adk:verify` 의 목록 확인 명령을 꺼내 시험 저장소에서 실행: 해석되지 않는 줄 → 종료 코드 2 이상, 정상 목록 → 1 이하 | `tests/pre-commit.test.sh` |
 | TC#78 | FR#7 | PR run 의 `checks` 로그에 `-b origin/main` 으로 돈 Spec trace 출력이 있고 E 0, merge 뒤 main push run 은 `-b HEAD^` 로 돌고 E 0 | (수동) CI 로그 확인. check 의 pass 만 보면 공허하다 |
 | TC#9 | NFR#3 NFR#4 | version 불변 PR 에서 Claude 실행 0, adk 로그에 시험 출력 전문 없음 | (수동) CI 로그 확인 |
 
@@ -156,3 +159,4 @@ flowchart TB
 - GH-68: `checks` 에 비밀 파일 가드
 - GH-70: 런타임 관문에 리뷰 job 의 허용 목록 확인
 - GH-106: 비밀 파일 가드가 정규식 오류를 실패로 읽음
+- GH-114: `/adk:verify` 비밀 파일 확인도 정규식 오류에서 멈춤
