@@ -58,6 +58,28 @@ t "비밀 파일 제거 뒤" "$(c -C ../wt commit -m e)" 0
 mv "$r/wt/.github/secret-files.regex" "$r/sf"; echo f > "$r/wt/f.txt"; git -C "$r/wt" add -A; v "$r/wt" >/dev/null
 t "비밀 파일 정규식이 없으면 커밋 차단" "$(c -C ../wt commit -m f)" 1
 mv "$r/sf" "$r/wt/.github/secret-files.regex"
+# TC#133 grep 이 해석하지 못하는 정규식은 대조 결과가 비어도 통과가 아니다
+cp "$r/wt/.github/secret-files.regex" "$r/sf"; printf 'a(\n' >> "$r/wt/.github/secret-files.regex"; echo g > "$r/wt/g.txt"; git -C "$r/wt" add -A
+t "TC#133 정규식 오류 저장소의 검증 통과" "$(v "$r/wt")" 0
+t "TC#133 해석되지 않는 정규식 줄이 있으면 커밋 차단" "$(c -C ../wt commit -m g)" 1
+cp "$r/sf" "$r/wt/.github/secret-files.regex"; git -C "$r/wt" add -A; v "$r/wt" >/dev/null
+t "TC#133 그 줄을 지우면 통과" "$(c -C ../wt commit -m g)" 0
+
+# TC#134 CI 의 Guard secrets step 도 정규식 오류·추적된 비밀 파일을 실패로 읽는다
+py=$(command -v python3 || command -v python) || { echo "FAIL TC#134 python 없음"; exit 1; }
+guard() { # workflow 파일 → 시험 저장소에서 Guard secrets run 의 종료 코드
+  run=$(PYTHONIOENCODING=utf-8 "$py" -c 'import sys, yaml
+for j in yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["jobs"].values():
+    for s in j.get("steps", []):
+        if s.get("name") == "Guard secrets": print(s["run"])' "$1") && [ -n "$run" ] || { echo "run 없음"; return; }
+  (cd "$r/ci" && bash -e -c "$run" >/dev/null 2>&1); echo $?
+}
+mkdir -p "$r/ci/.github" && cp "$r/sf" "$r/ci/.github/secret-files.regex" && echo a > "$r/ci/a.txt" && git -C "$r/ci" init -q && git -C "$r/ci" add -A || { echo "FAIL TC#134 준비"; exit 1; }
+t "TC#134 맞는 파일 없음 → 통과" "$(guard "$W/.github/workflows/ci.yml")" 0
+printf 'a(\n' >> "$r/ci/.github/secret-files.regex"
+t "TC#134 해석되지 않는 정규식 줄 → 실패" "$(guard "$W/.github/workflows/ci.yml")" 1
+cp "$r/sf" "$r/ci/.github/secret-files.regex"; : > "$r/ci/.env"; git -C "$r/ci" add -f .env
+t "TC#134 추적된 비밀 파일 → 실패" "$(guard "$W/.github/workflows/ci.yml")" 1
 
 # 기존 .git/hooks 가 있으면 hook 경로를 바꾸지 않고 실패한다 → 기존 hook 이 조용히 꺼지지 않는다
 mkdir -p "$r/n/.claude/hooks" "$r/n/.githooks" && cp "$r/m/.claude/hooks/"* "$r/n/.claude/hooks/" && cp -r "$r/m/.github" "$r/m/docs" "$r/n/" && cp "$W/.githooks/pre-commit" "$r/n/.githooks/"
