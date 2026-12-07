@@ -105,6 +105,7 @@ why "허용 밖 shell 명령" '{"id":"a","type":"shell","status":"running","comm
 why "따옴표·역슬래시가 든 명령" '{"id":"a","type":"shell","command":"grep \"a\\\\b\" x"}' 'type=shell'
 why "한글이 든 긴 명령" '{"id":"a","type":"shell","command":"gh issue comment 1 --body 한글로 쓴 본문이 길게 이어진다 한글로 쓴 본문이 길게 이어진다 한글로 쓴 본문이 길게 이어진다"}' '이어진다'
 why "허용 작업 뒤의 허용 밖 작업" '{"id":"a","type":"shell","command":"gh run watch 1"},{"id":"b","type":"monitor"}' 'type=monitor'
+why "명령이 붙은 subagent" '{"id":"a","type":"subagent","status":"running","command":"sleep 7"}' 'type=subagent status=running command=sleep 7'
 why "중첩 값" '{"id":"a","type":"subagent","x":{"type":"shell"}}' '형식'
 why "닫히지 않은 문자열" '{"id":"a","type":"shell","command":"gh run watch 1}' '형식'
 out=$(run "$adk" "$(j false dontAsk ',"last_assistant_message":"{\"type\":\"teammate\",\"command\":\"sleep 1\"}","background_tasks":[{"id":"a","type":"subagent"}]')")

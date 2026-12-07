@@ -22,11 +22,11 @@ bg=$(printf '%s' "$in" | awk '
 function judge() {
   if (st ~ /^(completed|failed|killed|stopped|cancelled)$/) return
   n++
-  if (ty == "subagent" || ty == "workflow") { if (cmd != "") bad = 1; return }
+  if (ty == "subagent" || ty == "workflow") { if (cmd != "") nope(); return }
   if (ty == "shell" && cmd ~ /^gh (pr checks [0-9]+ --watch( --fail-fast)?|run watch [0-9]+( --exit-status)?)$/) return
-  bad = 1
-  if (why == "") why = "type=" ty " status=" st (cmd == "" ? "" : " command=" cmd)
+  nope()
 }
+function nope() { bad = 1; if (why == "") why = "type=" ty " status=" st (cmd == "" ? "" : " command=" cmd) }
 function form(m) { bad = 1; if (why == "") why = "형식: " m }
 {
   s = $0; L = length(s); i = 1; d = 0; inbt = 0; key = ""; tok = ""; n = 0; bad = 0; why = ""
