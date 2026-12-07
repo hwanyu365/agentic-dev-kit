@@ -148,7 +148,7 @@ flowchart TB
 | TC#17 | NFR#2 | 모든 `SKILL.md` 가 상한 이하, 참조 링크 대상 존재 | `tests/skill-size.test.sh` |
 | TC#18 | NFR#1 | FR#1~FR#10 만 바꾼 PR 에서 `merge-gate.sh`·`tests/merge-gate.test.sh`·`tests/mutations.tsv` 가 diff 에 없음, 기존 테스트 통과. 게이트를 바꾸는 FR#13 은 merge 게이트 스펙 FR#8~FR#11 이 근거 | (수동) PR diff 확인 |
 | TC#19 | FR#1 FR#2 FR#3 FR#4 FR#5 FR#7 FR#9 | 템플릿 `CLAUDE.md`·ship·init·README 가 같은 흐름을 적음: 자율 범위 정의, 방식별 PR 전 단계, ready 시점·draft 의 뜻, pr 의 멈춤 지점, merge 의 사람 리뷰 해당 시 보고, resolve 대체, allow 의 ready·merge 항목 | (수동) 세 곳 대조 |
-| TC#20 | FR#6 | PR 에서 `/adk:watch` 한 라운드: 리뷰 코멘트 → amend·push → 스레드 회신·resolve → 리뷰 대응 코멘트 → 재리뷰 요청이 관측되고, 승인 뒤 merge 게이트를 거쳐 merge | (수동) 시험 저장소에서 `github-actions[bot]` 이 연 PR 에 소유자 계정이 리뷰어로 관측. `Monitor` 로 깨어나는 감시 루프는 관측 대상 아님 |
+| TC#20 | FR#6 | PR 에서 `/adk:watch` 한 라운드: 리뷰 코멘트 → amend·push → 스레드 회신·resolve → 리뷰 대응 코멘트 → 재리뷰 요청이 관측되고, 승인 뒤 merge 게이트를 거쳐 merge | (수동) `hwanyu365/agentic-dev-kit-test` 에서 `github-actions[bot]` 이 연 PR 에 소유자 계정이 리뷰어로 관측. `Monitor` 로 깨어나는 감시 루프는 관측 대상 아님 |
 | TC#21 | FR#6 | `merge` 모드 저장소에서 `/adk:watch` 를 실행하면 감시하지 않고 알림 | (수동) |
 | TC#43 | FR#10 | 4-b merge 명령에 `--delete-branch` 없음. 워크트리에서 시작한 브랜치에 `cleanup.md` 명령을 줄마다 실행 → 원격 브랜치가 남은 저장소·자동 삭제 저장소 모두 줄마다 종료 코드 0, 워크트리·로컬·원격 브랜치 없음, `main` 갱신 | `tests/cleanup.test.sh` (임시 bare 원격·워크트리) |
 | TC#75 | FR#11 | 템플릿·adk `claude-review.yml` prompt 와 review.md 의 `gh pr view` 마다 `--json` 이 있음 | `tests/review-prompt.test.sh` |
@@ -161,11 +161,11 @@ flowchart TB
 | TC#83 | FR#12 | `@claude` 확인 워크플로가 렌더한 `claude.yml` 과 트리거 문구·판정 step·action step id 만 다름. 판정 줄에 작업 트리 수정 Bash(`edit=`) 결과가 있음 | `tests/probe.test.sh` |
 | TC#84 | FR#12 | 시험 PR 코멘트로 부른 `@claude` 확인 워크플로에서 `edit=denied outside=denied`, mode 는 `default` 또는 `acceptEdits`(auto 아님). 진행 코멘트가 깨운 건너뛴 run 은 고르지 않음 | `tests/runtime.sh` (version 올림 PR 의 CI `runtime` job) |
 | TC#101 | FR#13 FR#9 | 템플릿 `CLAUDE.md`·`/adk:ship` 2·4-b·`/adk:watch` 4·README 가 같은 스택 흐름(스택 만들기, `gh stack merge` merge, 승인 뒤 새 지적의 두 선택지, 재쌓기 뒤 재리뷰 요청, 확장 없을 때 멈춤)을 적고, 템플릿·adk `settings.json` allow 에 `gh stack merge`·`gh stack view` 가 있음 | (수동) 대조 |
-| TC#102 | FR#13 | 시험 저장소에서 bot 이 연 PR 두 개를 `gh stack link` 로 묶으면 스택이 만들어지고 맨 아래 PR 의 base 가 기본 브랜치가 됨 | (수동) 2026-11-20 관측: 스택 #40, PR#38 base `stk-base` → `main` |
+| TC#102 | FR#13 | `hwanyu365/agentic-dev-kit-test` 에서 bot 이 연 PR 두 개를 `gh stack link` 로 묶으면 스택이 만들어지고 맨 아래 PR 의 base 가 기본 브랜치가 됨 | (수동) 2026-11-20 관측: 스택 #40, PR#38 base `stk-base` → `main` |
 | TC#22 | FR#2 | `local` 렌더 결과에 `claude-review.yml`·`claude.yml` 없음, `github` 렌더 결과에 있음 | (수동) `/adk:init` 렌더 확인 |
-| TC#87 | FR#4 | ready 직후 `reviewRequests` 가 비면 30초 간격 3번까지 다시 조회하고, 그래도 비면 보고에 "리뷰 요청 없음" 과 CODEOWNERS 유무가 함께 있음. CODEOWNERS 로 늦게 붙은 리뷰어는 보고에 들어감 | (수동) CODEOWNERS 를 둔 저장소에서 bot 이 연 draft PR 을 ready 로 바꾸고 4-a 의 조회 명령을 실행. PR 작성자가 CODEOWNERS 와 같은 계정이면 요청이 붙지 않는다 |
+| TC#87 | FR#4 | ready 직후 `reviewRequests` 가 비면 30초 간격 3번까지 다시 조회하고, 그래도 비면 보고에 "리뷰 요청 없음" 과 CODEOWNERS 유무가 함께 있음. CODEOWNERS 로 늦게 붙은 리뷰어는 보고에 들어감 | (수동) CODEOWNERS 를 둔 `hwanyu365/agentic-dev-kit-test` 에서 bot 이 연 draft PR 을 ready 로 바꾸고 4-a 의 조회 명령을 실행. PR 작성자가 CODEOWNERS 와 같은 계정이면 요청이 붙지 않는다 |
 | TC#88 | FR#6 | `/adk:watch` 의 첫 라운드 수집 명령이 reviews·pulls/comments·issues/comments 셋 모두 `--paginate` 로 읽고 기준 시각 뒤로 거르며, 기준 시각은 `--paginate` 로 읽은 일반 코멘트 중 "리뷰 대응" 코멘트의 작성 시각에서 정함. 비교는 `>=` 이고, 재수집은 같은 기준 시각으로 돌며 처리한 id 를 뺌. 일반·inline 코멘트는 `updated_at` 도 기준 시각과 비교하고, 기준 시각 조회는 `B=$(gh api …) ||` 로 받아 오류를 파이프로 가리지 않음, 처리한 id 정의(답글이 만든 리뷰 포함, 세션이 만든 글은 id 로)와 재수집의 "1의 수집" 이 있음 | `tests/watch.test.sh` |
-| TC#89 | FR#6 | 리뷰가 이미 달린 PR 에 새 세션에서 `/adk:watch` 를 걸면 변화를 기다리지 않고 그 리뷰를 첫 라운드에서 처리하고, 마지막 "리뷰 대응" 이전 코멘트는 다시 처리하지 않음. 라운드 중에 다른 계정이 단 코멘트는 그 라운드 뒤 재수집으로 처리되고, 세션 자신의 답글·"리뷰 대응" 만 있으면 재수집 대상은 0건. 감시가 깨운 두 번째 라운드도 같은 수집으로 대상을 정함 | (수동) 시험 저장소 PR |
+| TC#89 | FR#6 | 리뷰가 이미 달린 PR 에 새 세션에서 `/adk:watch` 를 걸면 변화를 기다리지 않고 그 리뷰를 첫 라운드에서 처리하고, 마지막 "리뷰 대응" 이전 코멘트는 다시 처리하지 않음. 라운드 중에 다른 계정이 단 코멘트는 그 라운드 뒤 재수집으로 처리되고, 세션 자신의 답글·"리뷰 대응" 만 있으면 재수집 대상은 0건. 감시가 깨운 두 번째 라운드도 같은 수집으로 대상을 정함 | (수동) `hwanyu365/agentic-dev-kit-test` PR |
 - GH-61: 리뷰 job 지시의 `gh pr view` 를 `--json` 필드 지정으로
 - GH-70: 리뷰·`@claude` job 의 권한 모드를 명시해 허용 목록을 엄격하게
 - GH-75: ready 직후 리뷰 요청 재조회, 감시 시작 시 첫 라운드 처리
