@@ -248,4 +248,10 @@ t 0 $r 'git fetch -q origin'
 t 0 general-purpose 'gh pr comment 16 --body \"x\"'
 t 0 '' 'git push'
 printf '{"agent_type":"adk:reviewer","tool_input":{}}' | sh "$h" 2>/dev/null; [ $? -eq 2 ] || { echo "FAIL 명령 없음은 차단"; fail=1; }
+# TC#135 플러그인 PreToolUse hook 은 실패·시간 초과해도 도구 호출을 통과시키지 않는다
+py=$(command -v python3 || command -v python) || { echo "FAIL TC#135 python 없음"; exit 1; }
+o=$("$py" -c 'import json, sys
+hs = [h for m in json.load(open(sys.argv[1], encoding="utf-8"))["hooks"].get("PreToolUse", []) for h in m["hooks"]]
+print(len(hs), sum(1 for h in hs if h.get("onFailure") != "block"))' "$(dirname "$h")/hooks.json")
+case "$o" in "0 "*|*" "[1-9]*|'') echo "FAIL TC#135 PreToolUse hook 수·onFailure 아닌 수: $o"; fail=1 ;; esac
 [ $fail -eq 0 ] && echo PASS || exit 1
