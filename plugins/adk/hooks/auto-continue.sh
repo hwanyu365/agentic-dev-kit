@@ -25,9 +25,11 @@ function judge() {
   if (ty == "subagent" || ty == "workflow") { if (cmd != "") bad = 1; return }
   if (ty == "shell" && cmd ~ /^gh (pr checks [0-9]+ --watch( --fail-fast)?|run watch [0-9]+( --exit-status)?)$/) return
   bad = 1
+  if (why == "") why = "type=" ty " status=" st (cmd == "" ? "" : " command=" cmd)
 }
+function form(m) { bad = 1; if (why == "") why = "형식: " m }
 {
-  s = $0; L = length(s); i = 1; d = 0; inbt = 0; key = ""; tok = ""; n = 0; bad = 0
+  s = $0; L = length(s); i = 1; d = 0; inbt = 0; key = ""; tok = ""; n = 0; bad = 0; why = ""
   while (i <= L) {
     c = substr(s, i, 1)
     if (c == "\"") {
@@ -38,11 +40,11 @@ function judge() {
         if (e == "\"") break
         v = v e; j++
       }
-      if (j > L) { bad = 1; break }
+      if (j > L) { form("닫히지 않은 문자열"); break }
       tok = v; i = j + 1
       k = i; while (k <= L && substr(s, k, 1) ~ /[ \t]/) k++
       if (substr(s, k, 1) == ":") { key = tok; i = k + 1; continue }
-      if (inbt && d == 2) bad = 1
+      if (inbt && d == 2) form("객체가 아닌 원소")
       if (inbt && d == 3) { if (key == "type") ty = tok; else if (key == "command") cmd = tok; else if (key == "status") st = tok }
       key = ""; continue
     }
@@ -50,7 +52,7 @@ function judge() {
       if (c == "[" && d == 1 && key == "background_tasks") inbt = 1
       d++
       if (inbt && d == 3 && c == "{") { ty = ""; cmd = ""; st = "" }
-      else if (inbt && d >= 3) bad = 1
+      else if (inbt && d >= 3) form("원소 안의 중첩 값")
       key = ""
     } else if (c == "}" || c == "]") {
       if (inbt && d == 3 && c == "}") judge()
@@ -58,13 +60,17 @@ function judge() {
       if (inbt && d == 1) inbt = 0
       key = ""
     } else if (c != " " && c != "\t" && c != ",") {
-      if (inbt && d == 2) bad = 1
+      if (inbt && d == 2) form("객체가 아닌 원소")
       key = ""
     }
     i++
   }
-  print (bad ? "bad" : (n ? "ok" : "none"))
+  print (bad ? "bad" : (n ? "ok" : "none")); if (bad) print why
 }')
+why=$(printf '%s
+' "$bg" | sed -n 2p)
+bg=$(printf '%s
+' "$bg" | head -n 1)
 [ "$bg" = ok ] && exit 0
 
 if ! printf '%s' "$in" | grep -qE '"permission_mode" *: *"(dontAsk|auto)"'; then
@@ -82,6 +88,6 @@ if [ ! -f "$state" ]; then
 fi
 val() { sed -n "s/^$1=//p" "$state" | head -n 1 | tr -cd '0-9'; }
 wait=''
-[ "$bg" = bad ] && wait=' 실행 중인 백그라운드 작업 중 허용 목록 밖 작업이 있다 → 끝나지 않는 작업은 멈추고, 결과를 기다리려면 gh pr checks <번호> --watch 또는 gh run watch <번호> 로 기다린다.'
+[ "$bg" = bad ] && wait=' 실행 중인 백그라운드 작업 중 허용 목록 밖 작업이 있다 → 끝나지 않는 작업은 멈추고, 결과를 기다리려면 gh pr checks <번호> --watch 또는 gh run watch <번호> 로 기다린다. 걸린 작업: '"$(esc "$why")"
 printf '{"decision":"block","reason":"완전 자동화 실행 중 (처리 %s건). %s 를 읽고 다음 단계를 이어 간다. 백로그가 비면 검토로 다음 항목을 찾고, 검토 후 진행할 항목이 없으면 그 파일의 종료 절차를 수행한다.%s"}\n' \
   "$(val done)" "$(esc "$cycle")" "$wait"

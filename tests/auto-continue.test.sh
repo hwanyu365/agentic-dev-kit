@@ -93,6 +93,20 @@ bgblock TC#125 "명령이 붙은 subagent" '{"id":"a","type":"subagent","command
 bgblock TC#125 "작업 항목 안의 중첩 객체" '{"id":"a","type":"subagent","x":{"type":"shell"}}'
 bgblock TC#125 "객체가 아닌 원소" '"a"'
 bgblock TC#125 "닫히지 않은 문자열" '{"id":"a","type":"shell","command":"gh run watch 1}'
+why() { # 설명 작업목록 이유에-있어야-할-글자
+  out=$(run "$adk" "$(bg "$2")")
+  W="$3" python3 -c 'import json,os,sys; r=json.loads(sys.stdin.buffer.read().decode("utf-8"))["reason"]; assert os.environ["W"] in r, r' 2>/dev/null <<EOF || { echo "FAIL TC#139 $1: 이유에 $3 없음 또는 JSON 아님: $out"; fail=1; }
+$out
+EOF
+}
+why "모르는 종류" '{"id":"a","type":"teammate","status":"running"}' 'type=teammate status=running'
+why "종료 아닌 상태" '{"id":"a","type":"shell","status":"paused","command":"sleep 9"}' 'type=shell status=paused command=sleep 9'
+why "허용 밖 shell 명령" '{"id":"a","type":"shell","status":"running","command":"sleep 99999"}' 'command=sleep 99999'
+why "따옴표·역슬래시가 든 명령" '{"id":"a","type":"shell","command":"grep \"a\\\\b\" x"}' 'type=shell'
+why "한글이 든 긴 명령" '{"id":"a","type":"shell","command":"gh issue comment 1 --body 한글로 쓴 본문이 길게 이어진다 한글로 쓴 본문이 길게 이어진다 한글로 쓴 본문이 길게 이어진다"}' '이어진다'
+why "허용 작업 뒤의 허용 밖 작업" '{"id":"a","type":"shell","command":"gh run watch 1"},{"id":"b","type":"monitor"}' 'type=monitor'
+why "중첩 값" '{"id":"a","type":"subagent","x":{"type":"shell"}}' '형식'
+why "닫히지 않은 문자열" '{"id":"a","type":"shell","command":"gh run watch 1}' '형식'
 out=$(run "$adk" "$(j false dontAsk ',"last_assistant_message":"{\"type\":\"teammate\",\"command\":\"sleep 1\"}","background_tasks":[{"id":"a","type":"subagent"}]')")
 [ -z "$out" ] || { echo "FAIL TC#125 다른 필드 문자열 안의 type·command 글자로 판정함: $out"; fail=1; }
 
