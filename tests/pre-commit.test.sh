@@ -57,6 +57,9 @@ rm "$r/wt/.env"; v "$r/wt" >/dev/null
 t "비밀 파일 제거 뒤" "$(c -C ../wt commit -m e)" 0
 mv "$r/wt/.github/secret-files.regex" "$r/sf"; echo f > "$r/wt/f.txt"; git -C "$r/wt" add -A; v "$r/wt" >/dev/null
 t "비밀 파일 정규식이 없으면 커밋 차단" "$(c -C ../wt commit -m f)" 1
+# 빈 목록은 grep 이 오류 없이 아무 파일에도 맞지 않는다 → 정규식 검사와 별개로 막아야 한다
+: > "$r/wt/.github/secret-files.regex"; git -C "$r/wt" add -A; v "$r/wt" >/dev/null
+t "비밀 파일 정규식이 비면 커밋 차단" "$(c -C ../wt commit -m f)" 1
 mv "$r/sf" "$r/wt/.github/secret-files.regex"
 # TC#133 grep 이 해석하지 못하는 정규식은 대조 결과가 비어도 통과가 아니다
 cp "$r/wt/.github/secret-files.regex" "$r/sf"; printf 'a(\n' >> "$r/wt/.github/secret-files.regex"; echo g > "$r/wt/g.txt"; git -C "$r/wt" add -A
