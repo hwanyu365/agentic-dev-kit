@@ -58,6 +58,7 @@
   Then  종료를 막지 않는다 → 그 완료 알림이 다음 턴을 연다
   When  허용 목록 밖 백그라운드 작업이 하나라도 실행 중이다 (종류·명령을 읽지 못한 항목, 명령이 붙은 subagent·workflow, 객체가 아닌 원소, 항목 안의 중첩 객체·배열, 닫히지 않은 문자열 포함)
   Then  종료를 막고, 이유에 끝나지 않는 작업은 멈추고 결과를 기다리려면 허용된 대기 명령으로 기다리라고 적는다
+  And   이유에 처음 허용 목록 밖으로 판정한 작업의 종류·상태·명령(형식 오류면 그 형식)을 적는다
   When  권한 모드가 dontAsk·auto 가 아니다 (default·acceptEdits·plan·bypassPermissions)
   Then  종료를 막지 않고 dontAsk 또는 auto 로 바꾸라는 안내만 보인다
   When  .adk/auto-owner 에 running=1 이 있는데 .adk/auto 가 없고, 권한 모드가 dontAsk 또는 auto 다
@@ -191,6 +192,7 @@
 | D15 | 백그라운드 작업 예외는 허용 목록(종류 subagent·workflow, shell 은 `gh pr checks <번호> --watch`·`gh run watch <번호>`)으로 좁힌다 [FR#2] (소유자 결정 2026-12-06, GH#103) | 작업이 있어도 항상 block(포그라운드 대기), 그대로 | 스스로 끝나는 대기만 남겨 완료 알림으로 이어 가는 D5 를 유지한다. hook 입력의 작업 항목에는 시작 시각 필드가 없다(공식 문서 hooks) → 경과 시간 기준은 쓸 수 없다. 항상 block 하면 포그라운드 대기가 10분 상한에 걸려 반복 호출이 는다. 종료 상태(completed·failed·killed·stopped·cancelled)로 표시된 항목은 실행 중으로 세지 않는다 |
 | D16 | 권한 모드는 소유자 입력 시점에 UserPromptSubmit hook 이 세션에 알리고, bypassPermissions 는 계속 이어 가지 않는다 [FR#10] (소유자 결정 2026-12-06, GH#103) | bypassPermissions 도 이어 감, 그대로 | 스킬은 세션 권한 모드를 알 수 없고 Stop hook 의 안내는 세션이 아니라 사용자에게만 보인다 → 소유자가 자리에 있는 입력 턴에 세션이 먼저 알려야 바로 고친다. D12 의 bypass 제외는 유지한다 |
 | D17 | 종료는 `.adk/auto` 의 `end=<사유>` 로 하고, 시작 허용 규칙의 `rm` 은 뺀다. `.adk/auto-owner` 의 `running=1` 은 Stop hook 이 처음 이어 갈 때 남긴다 [FR#1 FR#2 FR#7] (소유자 결정 2026-12-06, GH#103) | 그대로(파일 삭제 = 종료) | 파일을 지우는 실수·우회로는 빠져나갈 수 없고, 종료는 사유가 기록된 의도적 행위가 된다. `running=1` 이 없으면 상태 파일이 아직 없는 시작 절차 중(허용 규칙 승인 대기)이다 → 그때는 막지 않는다 |
+| D18 | 허용 목록 밖 판정 때 처음 걸린 작업의 종류·상태·명령을 이유에 적는다 [FR#2] (자동 실행 권장안 2026-12-07, GH#119) | 판정 기준을 넓힘(상태·종류 추가) | 문서가 `status` 값 목록을 정하지 않고 `type` 은 예시만 든다 → 실제 입력을 보기 전에 허용 목록을 넓히면 근거 없는 예외가 된다. 판정은 그대로 두고 관측부터 한다 |
 
 ## 7. 테스트 및 검증 기준
 
@@ -208,9 +210,11 @@
 | TC#127 | FR#9 NFR#1 | UserPromptSubmit hook: 원문 `/adk:auto 시작`(공백 수 달라도 됨)이면 main 클론 `.adk/auto-owner` 를 새로 쓰고(이전 `running=1` 지움) `end=` 가 있는 `.adk/auto` 만 지워 그 뒤 Stop 이 증명을 지우지 않으며, `/adk:auto 종료` 면 지운다. `/adk:auto 시작해`·`/adk:auto 시작 x`·`please /adk:auto 시작`·다른 키의 같은 글자·ADK 저장소 아님·입력 없음·JSON 아님이면 만들거나 지우지 않음. 출력이 있으면 JSON 이고 종료 코드 0 | `tests/auto-continue.test.sh` |
 | TC#128 | FR#10 | UserPromptSubmit hook: 실행 중이고 모드가 default·acceptEdits·plan·bypassPermissions·키 없음이면 `additionalContext` 에 모드 안내. dontAsk·auto, `/adk:auto` 로 시작하는 프롬프트, `.adk/auto-owner` 없음, `.adk/auto` 에 `end=` 있음이면 무출력 | `tests/auto-continue.test.sh` |
 | TC#129 | FR#9 D14 | 템플릿·adk `.claude/settings.json` deny 에 `Edit(//**/.adk/auto-owner)` 가 있음. 실제 Claude Code bypassPermissions 세션에서 Write 도구와 `printf … > .adk/auto-owner` 로 그 파일을 만들지 못하고(대조군: 같은 방법으로 `.adk/other` 는 만들어짐), `--plugin-dir` 세션에 `/adk:auto 종료` 를 입력하면 있던 `.adk/auto-owner` 가 없어짐 | `tests/auto-continue.test.sh` (deny 항목) · (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
+| TC#139 | FR#2 D18 | Stop hook: 허용 밖 작업(모르는 종류·종료 아닌 상태, 허용 밖 shell 명령)이면 이유에 그 작업의 `type=`·`status=`·명령이 있고 이유가 JSON 으로 파싱됨. 따옴표·역슬래시·한글이 든 명령도 파싱됨. 중첩 값·닫히지 않은 문자열이면 형식 오류를 적음. 허용 작업 뒤의 허용 밖 작업이면 허용 밖 작업을 적음 | `tests/auto-continue.test.sh` |
 
 ## 부록 — 변경 이력
 
 - GH-96: 완전 자동화 실행 `/adk:auto` (시작·주기·종료), 종료를 막아 이어 가는 Stop hook
 - GH-100: auto 모드에서도 이어 감 (데스크톱 앱은 dontAsk 없음). GH-99: 원칙 충돌을 건너뛰기 조건에 추가
 - GH-102·GH-103: 소유자 입력 시작 증명(`.adk/auto-owner`), 백그라운드 작업 허용 목록, 입력 시점 모드 알림, `end=` 종료 기록
+- GH-119: Stop hook 이 허용 목록 밖으로 판정한 작업을 이유에 적음
