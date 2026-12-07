@@ -14,8 +14,8 @@
 
 - 다른 열린 PR 에 의존하는 PR 은 `gh stack` 으로 스택에 묶는다 → base 만 앞 PR 의 브랜치로 지정한 PR 은 스택으로 인정되지 않아 스택 merge 가 동작하지 않는다.
   - `gh-stack` 확장이 없으면(`gh stack --help` 실패) `gh extension install github/gh-stack` 을 안내하고 멈춘다.
-  - 새로 만들 때: `gh stack submit --auto` → 새 PR 은 draft 다. 이미 있는 PR 은 `gh stack link <아래 PR> <위 PR>` 로 묶는다.
-  - 스택의 base 는 기본 브랜치다 → `gh stack link` 는 맨 아래 PR 의 base 를 기본 브랜치로 바꾼다.
+  - 새로 만들 때: `gh stack init --base <개발 브랜치> <첫 브랜치>` → 층마다 `gh stack add <브랜치>` → `gh stack submit --auto` → 새 PR 은 draft 다. 이미 있는 PR 은 `gh stack link --base <개발 브랜치> <아래 PR> <위 PR>` 로 묶는다.
+  - 개발 브랜치는 `CLAUDE.md` GIT 절의 값이다 → `--base` 가 없으면 맨 아래 PR 의 base 가 저장소 기본 브랜치로 바뀐다. 만든 뒤에는 스택의 base 를 바꿀 수 없다.
 - ready·리뷰·CI 판정은 PR 마다 `/adk:ship` 3·4 그대로다.
 - merge 는 `gh stack merge <PR 번호> --<머지 방식> --yes` 로 한다 (머지 방식은 `CLAUDE.md` GIT 절, 없으면 `squash`) → 아래 PR 부터 그 PR 까지 함께 merge 된다. 스택 PR 에는 `gh pr merge` 를 쓰지 않는다 (GitHub 이 거부한다).
   - merge 게이트가 merge 될 PR 마다 CI 통과, 현재 head 요약, Blocking 0건을 확인한다. 번호가 없거나 머지 방식이 아니거나 허용 목록(`--<머지 방식>`·`--merge-method <머지 방식>`·`--merge-method=<머지 방식>`·`-y`·`--yes`) 밖 플래그가 있으면 막는다.

@@ -100,7 +100,7 @@
   - `claude.yml` 도 같은 방식으로 본다: 렌더한 `claude.yml` 을 트리거 문구만 바꿔 복제하고, 시험 PR 코멘트로 불러 허용 목록 밖의 작업 트리 수정 Bash(`sed -i`)와 스크립트가 거부되는지 본다
 - `FR#13` [요구사항] 다른 열린 PR 에 의존하는 PR 은 `gh stack` 으로 스택에 묶는다 (GH#77)
   - base 만 앞 PR 의 브랜치로 지정한 PR 은 스택으로 인정되지 않는다 → 스택 merge 가 동작하지 않는다
-  - 만들기: `gh stack submit --auto`(새 PR 은 draft) 또는 이미 있는 PR 을 `gh stack link <아래> <위>` → 스택의 base 는 기본 브랜치다 [as-built: 시험 저장소에서 `gh stack link` 가 맨 아래 PR 의 base 를 기본 브랜치로 바꿈]
+  - 만들기: `gh stack init --base <개발 브랜치>` 뒤 `gh stack submit --auto`(새 PR 은 draft) 또는 이미 있는 PR 을 `gh stack link --base <개발 브랜치> <아래> <위>` → 스택의 base 는 개발 브랜치다 [as-built: `--base` 가 없으면 `gh stack link` 가 맨 아래 PR 의 base 를 기본 브랜치로 바꾸고, 만든 스택의 base 는 다시 링크해도 바뀌지 않음(HTTP 422)]
   - ready·리뷰·CI 판정은 PR 마다 ship 3·4 그대로다
   - merge: 스택 PR 은 `gh stack merge <PR> --<머지 방식> --yes` 로 아래부터 그 PR 까지 merge 한다 → merge 게이트가 대상 PR 마다 판정한다 (merge 게이트 스펙 FR#8~FR#10). `gh pr merge` 는 스택 PR 에 쓰지 않는다
   - 스택 전체가 승인된 뒤 새 지적이 오면 저장소 소유자에게 두 선택지를 보고한다: 스택을 다시 쌓아 반영·재승인 / 먼저 merge 하고 남은 지적은 후속 PR 하나로 처리
@@ -163,7 +163,7 @@ flowchart TB
 | TC#84 | FR#12 | 시험 PR 코멘트로 부른 `@claude` 확인 워크플로에서 `edit=denied outside=denied`, mode 는 `default` 또는 `acceptEdits`(auto 아님). 진행 코멘트가 깨운 건너뛴 run 은 고르지 않음 | `tests/runtime.sh` (version 올림 PR 의 CI `runtime` job) |
 | TC#101 | FR#13 FR#9 | 템플릿 `CLAUDE.md`·`/adk:ship` 2·4-b·`/adk:watch` 4·README 가 같은 스택 흐름(스택 만들기, `gh stack merge` merge, 승인 뒤 새 지적의 두 선택지, 재쌓기 뒤 재리뷰 요청, 확장 없을 때 멈춤)을 적고, 템플릿·adk `settings.json` allow 에 `gh stack merge`·`gh stack view` 가 있음 | (수동) 대조 |
 | TC#142 | FR#9 | 스킬 문서의 `gh pr merge …` 명령 예가 모두 `gh pr merge --` 로 시작하고, 하나도 찾지 못하면 실패 | `tests/merge-gate.test.sh` |
-| TC#102 | FR#13 | `hwanyu365/agentic-dev-kit-test` 에서 bot 이 연 PR 두 개를 `gh stack link` 로 묶으면 스택이 만들어지고 맨 아래 PR 의 base 가 기본 브랜치가 됨 | (수동) 2026-11-20 관측: 스택 #40, PR#38 base `stk-base` → `main` |
+| TC#102 | FR#13 | `hwanyu365/agentic-dev-kit-test`(개발 브랜치 ≠ 기본 브랜치)에서 `gh stack link --base <개발 브랜치>` 로 PR 두 개를 묶거나 `gh stack init --base <개발 브랜치>` 뒤 `gh stack submit --auto` 로 만들면 맨 아래 PR 의 base 가 개발 브랜치로 남고, `--base` 없는 `gh stack link` 는 기본 브랜치로 바꿈 | (수동) 2026-12-07 관측: `link --base develop` 스택 #77 base `develop`, `init --base develop` 스택 #80 PR#78 base `develop`, `link` 스택 #74 PR#72 base `main` |
 | TC#22 | FR#2 | `local` 렌더 결과에 `claude-review.yml`·`claude.yml` 없음, `github` 렌더 결과에 있음 | (수동) `/adk:init` 렌더 확인 |
 | TC#87 | FR#4 | ready 직후 `reviewRequests` 가 비면 30초 간격 3번까지 다시 조회하고, 그래도 비면 보고에 "리뷰 요청 없음" 과 CODEOWNERS 유무가 함께 있음. CODEOWNERS 로 늦게 붙은 리뷰어는 보고에 들어감 | (수동) CODEOWNERS 를 둔 `hwanyu365/agentic-dev-kit-test` 에서 bot 이 연 draft PR 을 ready 로 바꾸고 4-a 의 조회 명령을 실행. PR 작성자가 CODEOWNERS 와 같은 계정이면 요청이 붙지 않는다 |
 | TC#88 | FR#6 | `/adk:watch` 의 첫 라운드 수집 명령이 reviews·pulls/comments·issues/comments 셋 모두 `--paginate` 로 읽고 기준 시각 뒤로 거르며, 기준 시각은 `--paginate` 로 읽은 일반 코멘트 중 "리뷰 대응" 코멘트의 작성 시각에서 정함. 비교는 `>=` 이고, 재수집은 같은 기준 시각으로 돌며 처리한 id 를 뺌. 일반·inline 코멘트는 `updated_at` 도 기준 시각과 비교하고, 기준 시각 조회는 `B=$(gh api …) ||` 로 받아 오류를 파이프로 가리지 않음, 처리한 id 정의(답글이 만든 리뷰 포함, 세션이 만든 글은 id 로)와 재수집의 "1의 수집" 이 있음 | `tests/watch.test.sh` |
@@ -176,3 +176,4 @@ flowchart TB
 - GH-86: TC#88 의 기준 시각 조회 단언을 양성으로, 세션이 만든 글은 id 로 뺌
 - GH-125: pr 모드 merge·allow·스택 merge 를 머지 방식으로
 - GH-126: 스킬의 `gh pr merge` 명령이 allow 접두 규칙으로 시작
+- GH-129: 스택 만들기에 `--base <개발 브랜치>`

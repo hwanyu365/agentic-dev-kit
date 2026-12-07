@@ -54,7 +54,7 @@
   - 리뷰 job 의 허용 목록: 두 변형 모두 세션 권한 모드가 `default` 이고 허용 목록 밖 명령(`sh probe/outside.sh`)이 권한 거부 목록에 든다 → 렌더한 권한 모드가 auto mode 기본값을 덮는지 본다. 권한 모드만 뺀 대조군은 판정 줄을 기록만 한다 (리뷰 흐름 스펙 FR#12)
   - `@claude` job 의 허용 목록: 렌더한 `claude.yml` 을 트리거 문구만 바꾼 워크플로를 시험 PR 코멘트로 불러, 허용 목록 밖 작업 트리 수정 Bash 와 스크립트가 권한 거부 목록에 들고 세션 권한 모드가 auto 가 아닌지 본다 (리뷰 흐름 스펙 FR#12)
   - 리뷰 워크플로: 시험 저장소에 시험 PR 을 열면 head 기준 Claude 리뷰 요약이 생기고, 반영 push 뒤 새 head 기준 요약이 다시 생김. 끝나면 시험 PR 을 닫는다
-- `FR#6` [요구사항] adk `CLAUDE.md` `## 검증` 에 규칙을 둔다.
+- `FR#6` [요구사항] adk `CLAUDE.md` `## 배포` 에 규칙을 둔다.
   - adk 변경은 adk 안에서 확인하고, 확인 수단이 없으면 배포 전에 만든다
   - "적용 저장소에서 관측" 을 닫는 조건으로 쓰지 않는다
   - 확인하지 못한 항목이 남은 변경은 `version` 을 올리지 않는다
@@ -158,7 +158,7 @@ flowchart TB
 | TC#14 | FR#5 | 격리 확인 워크플로 생성: 트리거·job env·settings·action 앞 step 이 템플릿과 같고, 대조군은 scrub 만 빠지며, 허용 도구는 템플릿 목록 + probe | |
 | TC#15 | FR#5 NFR#4 | 판정: 토큰 유무, 차단 설정 오류만 거부로 셈, 시도하지 않은 읽기·다른 오류·실행 안 함 구분 | |
 | TC#77 | FR#5 | 격리 확인 워크플로 생성이 렌더한 prompt 에서 이전 라운드 `gh pr view` 명령을 뽑아 scrub 변형에, `--comments` 형태를 대조군에 넣음. 명령을 뽑지 못하면 실패 | `tests/probe.test.sh` |
-| TC#7 | FR#6 | `CLAUDE.md` 검증 절에 원칙·version 기준 존재 | (수동) |
+| TC#7 | FR#6 | `CLAUDE.md` 배포 절에 원칙·version 기준 존재 | (수동) |
 | TC#8 | NFR#2 | 하위 job 하나라도 실패·취소면 `test` 실패 | (수동) 하위 job 이 실패한 PR run 에서 `test` 실패 관측 |
 | TC#79 | FR#8 | PR run 의 `checks` 로그에 Guard secrets step 이 돌고 통과 | (수동) CI 로그 확인. 맞는 파일이 없는 트리의 통과는 검출 경로를 보이지 않는다 → 검출은 TC#134 가 같은 run 을 실행해 확인 |
 | TC#133 | FR#9 | 렌더 저장소에서 해석되지 않는 줄을 더한 정규식 → 비밀 파일 없는 커밋도 막힘, 줄을 지우면 통과 | `tests/pre-commit.test.sh` |
@@ -180,3 +180,4 @@ flowchart TB
 - GH-114: `/adk:verify` 비밀 파일 확인도 정규식 오류에서 멈춤
 - GH-121: mutation 행 병렬 실행
 - GH-124: `/adk:release` 1-1 이 변경 범위로 수동 TC 를 좁히고 agent 가 확인할 수 있는 것을 먼저 확인
+- GH-129: FR#6·TC#7 의 규칙 위치를 `## 배포` 로
