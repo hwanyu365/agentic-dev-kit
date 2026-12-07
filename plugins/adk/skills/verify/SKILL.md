@@ -18,7 +18,9 @@ argument-hint: "[spec_{function}.md]"
 
 - `sh .claude/hooks/verify.sh` 를 실행하고 요약 출력을 보여 준다. 실패하면 여기서 멈춘다.
   - CI 와 같은 추적성 검사(`.github/spec-trace.sh`)와 `CLAUDE.md` "검증" 의 명령을 돌리고, 통과한 작업 트리를 기록한다 → 그 뒤에 파일을 고치면 커밋 직전 pre-commit 이 막는다.
-  - 마지막 전체 통과 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌었으면 검증 명령은 건너뛰고 그 사실을 출력한다 → 이번 변경의 테스트 근거는 그 전체 통과다.
+  - 마지막 전체 통과와 같은 트리이거나 그 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌었으면 검증 명령은 건너뛰고 그 사실을 출력한다 → 이번 변경의 테스트 근거는 그 전체 통과다.
+  - 의존성·도구처럼 트리 밖이 바뀌었으면 `sh .claude/hooks/verify.sh --full` 로 다시 돌린다.
+  - 전체 실행 시간과 직전 기록을 출력한다. `검증 시간 증가` 경고가 나오면 검증 명령을 파일·단계별로 시간을 재어 늘어난 곳을 찾는다 → 고치거나, 늘어난 근거(새 테스트의 범위 등)를 PR 본문 검증 절에 적는다. 경고를 무시하고 넘어가지 않는다.
 - CI 의 비밀 파일 가드를 아직 추적하지 않은 파일까지 넓혀 돌린다 → 로컬 통과가 CI 통과를 뜻하게 한다.
   - `grep -Ef .github/secret-files.regex </dev/null` 의 종료 코드가 1 이하 → 2 이상이면 목록을 정규식으로 해석하지 못한 것이다. 아래 0건이 통과로 읽히므로 멈춘다
   - `git -c core.quotePath=false ls-files --cached --others --exclude-standard | grep -Ef .github/secret-files.regex | grep -vE '\.example$'` 결과 0건
@@ -29,6 +31,8 @@ argument-hint: "[spec_{function}.md]"
   - `git diff --name-only --merge-base origin/<개발 브랜치> -- docs/` 와 `git ls-files --others --exclude-standard docs/` → 분기점과 작업 트리를 비교하므로 커밋 전 변경도 들어간다
 - 표(2, 2-1)는 대화 이력 없는 읽기 전용 subagent(`adk:spec-verifier`)에게 맡긴다 → 구현한 맥락을 모르는 쪽이 채워야 자기 코드를 근거로 넘어가지 않는다.
   - 대상 스펙 파일, 2·2-1 의 규칙, 2-1 의 diff 범위, 성숙도, 1의 추적성 검사 출력을 전달하고 스타일은 보지 말라고 한다.
+  - `sh .claude/hooks/verify.sh --check` 의 결과(통과 기록)도 전달한다 → agent 는 검증 명령·테스트를 실행하지 않는다.
+  - agent 가 도는 동안 세션은 그 워크트리를 바꾸지 않는다 → agent 가 읽는 파일과 검증한 트리가 어긋나지 않는다. 고칠 것은 agent 가 끝난 뒤 반영한다.
   - 추적성 검사는 ID·TC·테스트 이름이 있는지만 본다. 구현 위치가 동작하는 경로인지, 테스트가 그 계약을 검증하는지는 이 표가 맡는다.
   - 돌아온 표의 빈 칸과 "구현됨" 판정 중 근거가 약한 것은 직접 읽어 확인한다. "불일치" 판정은 [followup.md](../ship/followup.md) 3-1 대로 다시 확인한다.
 - §3·§4·§6 항목마다 표를 만든다.

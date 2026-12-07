@@ -28,8 +28,9 @@ agent 가 SDD + TDD 로 개발하게 하는 프로젝트 틀(`plugins/adk/templa
   - `.github/workflows/ci.yml`: 들이지 않음 → `test.yml` 이 같은 검사를 돌린다: 비밀 파일 가드·`plugin validate`·추적성 검사는 `checks`, `tests/*.test.sh` 는 `sh`
   - `.github/workflows/release.yml`: 들이지 않음 → Release 를 만들지 않고 태그는 `test.yml` `tag` job 이 단다
   - `docs/rules_spec.md`: 들이지 않음 → 템플릿 원본을 가리킨다
+  - `.github/ci-reuse.sh`: 들이지 않음 → `test.yml` `reuse` job 이 템플릿 원본을 부른다
   - 자리표시자 `CI_SETUP`: `ci.yml` 이 없으므로 `claude.yml` 의 설정 step 에서 읽는다
-  - `CLAUDE.md`: 이 절·배포 절과 검증 절의 CI 규칙은 adk 고유다
+  - `CLAUDE.md`: 이 절·배포 절과 검증 절의 CI 규칙, 원칙의 `ci-reuse.sh` 위치는 adk 고유다
 
 ## 원칙
 
@@ -38,7 +39,8 @@ agent 가 SDD + TDD 로 개발하게 하는 프로젝트 틀(`plugins/adk/templa
 - **비밀값은 커밋하지 않는다.** 값은 로컬 파일(`.gitignore` 대상) 또는 환경변수·CI Secrets 로만 주입한다.
   - 비밀값이 없어도 빌드·테스트는 통과해야 한다 → CI 와 fork PR 이 secret 없이 돈다.
 - **검증 명령은 하나다.** 로컬과 CI 가 같은 명령을 실행해, 로컬 통과가 CI 통과를 뜻하게 한다.
-  - 예외는 로컬 `verify.sh` 의 건너뛰기 하나다 → 마지막 전체 통과 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌면 검증 명령을 건너뛴다. CI 는 항상 전체를 돌린다 → 범위에 검증 명령이 읽는 경로가 들어가면 로컬 통과가 CI 통과를 뜻하지 않는다.
+  - 예외는 로컬 `verify.sh` 의 건너뛰기 하나다 → 마지막 전체 통과와 같은 트리이거나 그 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌면 검증 명령을 건너뛴다. CI 는 PR 에서 항상 전체를 돌린다 → 범위에 검증 명령이 읽는 경로가 들어가거나, 트리 밖(의존성·도구)이 바뀌었는데 `--full` 없이 건너뛰면 로컬 통과가 CI 통과를 뜻하지 않는다.
+  - 같은 트리를 이미 통과한 개발 브랜치 push·태그는 그 결과를 쓴다 (adk 는 `test.yml` `reuse` job 이 템플릿 원본 `plugins/adk/template/.github/ci-reuse.sh` 를 부른다) → 같은 트리를 다시 검증해도 결과는 같고 merge·배포만 늦어진다. 판정하지 못하면 전체를 돈다.
 - **실제 보안 경계(권한 규칙·인증 검사)는 조건마다 테스트를 두고, 조건을 하나씩 지워 테스트가 실패하는지(mutation) 확인한다.** 결과는 PR 본문에 남긴다.
 - **무언가를 막는 장치(hook·검사 스크립트·권한 규칙)는 허용 목록으로 만든다.** 거부 목록은 생각하지 못한 변형이 통과한다.
   - 고칠 때 허용 목록을 거부 목록으로 바꾸거나 "이런 형태는 검사하지 않는다" 는 예외를 넣지 않는다 → 그 예외가 다음 구멍이 된다. 범위를 넓혀야 하면 허용하는 것을 늘린다.
@@ -92,30 +94,14 @@ SDD + TDD: 이슈 → 스펙 갱신 → TC 작성(Red) → 구현(Green) → Ref
 
 ```sh
 claude plugin validate .
-sh tests/merge-gate.test.sh
-sh tests/commit-gate.test.sh
-sh tests/pre-commit.test.sh
-sh tests/spec-trace.test.sh
-sh tests/verify.test.sh
-sh tests/review-format.test.sh
-sh tests/review-prompt.test.sh
-sh tests/readonly-agent.test.sh
-sh tests/skill-size.test.sh
-sh tests/render.test.sh
-sh tests/mutation.test.sh
-sh tests/runtime.test.sh
-sh tests/probe.test.sh
-sh tests/readme-commands.test.sh
-sh tests/cleanup.test.sh
-sh tests/watch.test.sh
-sh tests/decision-page.test.sh
-sh tests/auto-continue.test.sh
-sh tests/git-env.test.sh
+sh tests/run-all.sh
 sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.md' ':(exclude)plugins/adk/template/docs/' ':(exclude).github/spec-trace.sh' ':(exclude)plugins/adk/template/.github/spec-trace.sh'
 ```
 
 - agent 는 `sh .claude/hooks/verify.sh` 로 실행한다 → 같은 명령에 추적성 검사를 더해 돌리고, 통과한 작업 트리를 기록한다.
-  - 마지막 전체 통과 트리 대비 바뀐 파일이 모두 `.github/verify-skip-paths`(한 줄에 pathspec 하나) 범위 안이면 검증 명령을 건너뛰고 작업 트리만 기록한다. 바뀐 파일이 없거나, 범위 파일·`verify.sh` 가 바뀌었거나, 판정하지 못하면 전체를 돌린다.
+  - 전체 실행 시간을 기록하고 직전보다 1.5배를 넘고 30초 이상 늘면 경고한다 (`.claude/hooks/verify-time.sh`) → `/adk:verify` 1 대로 원인을 찾는다.
+  - 마지막 전체 통과 트리와 같거나, 그 뒤 바뀐 파일이 모두 `.github/verify-skip-paths`(한 줄에 pathspec 하나) 범위 안이면 검증 명령을 건너뛰고 작업 트리만 기록한다. `--full` 이거나, 범위 파일·`verify.sh` 가 바뀌었거나, 직전 전체 실행이 실패했거나, 판정하지 못하면 전체를 돌린다.
+    - 의존성·도구처럼 트리 밖이 바뀌었으면 `--full` 로 돌린다.
   - 통과 뒤 작업 트리(미추적 파일 포함)가 바뀌면 커밋 직전 git pre-commit(`.githooks/pre-commit`)이 막는다. stage 범위는 비교하지 않는다 → 일부만 골라 커밋하지 않는다.
   - pre-commit 은 git 이 실제로 커밋하는 작업 트리에서 돈다 → 워크트리·`git -C`·alias 와 무관하게 그 트리의 비밀 파일과 검증 기록을 본다. hook 경로(`core.hooksPath`)는 세션 시작 hook 과 `verify.sh` 가 `.githooks` 로 맞춘다. `.git/hooks` 에 기존 hook 이 있거나 다른 경로면 바꾸지 않고 실패한다 → 사람이 정리한다. 정리될 때까지는 커밋 명령 직전 hook 이 `git commit`·`git … commit` 을 막는다.
     - pre-commit 을 건너뛰는 명령은 `.claude/settings.json` deny 가 막는다: `--no-verify`(약어 포함), `git commit -n`·`git … commit … -n`, `hooksPath`(소문자·대문자 표기), `GIT_CONFIG*`, `commit-tree`, `hash-object`.
@@ -124,12 +110,14 @@ sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.
     - 실행할 때 정해지는 낱말(변수·`$(…)`·백틱·`$'…'`·glob·brace)은 펼친 뒤를 알 수 없다 → `git commit` 의 `--` 앞에서 따옴표 밖 확장은 자리와 무관하게, 따옴표 안 확장(`"$X"`)은 옵션 자리에서 막는다. 값 자리의 따옴표 안 확장(`-m "$(cat <<'EOF' …)"`, `-F "$F"`)은 통과한다. 확장이 명령 이름·git 전역 옵션 자리에 오고 뒤에 `commit`·`config` 가 있거나, git 전역 옵션·하위 명령 자리에 따옴표 밖 확장이 오거나(`git $S …`), 그 자리가 따옴표 안 확장이면 뒤 낱말을 commit 인자로 읽어(`git "$S" -nm x`) 막는다. 또 `-c`·`git config` 의 인자에 확장이 있어도 막는다.
     - 막지 못하는 범위: 명령 전체가 확장에서 오는 경우(`$CMD`·`eval "…"`), 앞 명령의 `export GIT_DIR=…`·`export GIT_CONFIG_…=…`·`cd` 로 옮긴 다른 저장소, 게이트가 모르는 감싸는 명령 뒤의 git, git 전역 옵션 값의 따옴표 밖 확장(`git -C $D …`)이 쪼개져 `commit` 이 되는 경우, 위에 적은 설정 밖의 `-c` 설정, 설정 파일에 정의된 git alias(`git ci -n`), `sh -c "git commit -n"`·스크립트 파일 안의 커밋은 명령 문자열로 판정할 수 없어 통과한다. 커밋 명령 직전 hook(`hooks-path.sh --check`)은 명령을 실행하기 전에 세션 작업 트리만 본다 → 한 명령 안에서 권한을 지우고 커밋하는 경우(`chmod -x … && git commit`), `.githooks/pre-commit` 이 없거나 실행할 수 없는 다른 워크트리의 `git -C … commit`, hook 경로가 틀린 클론에서 `env git commit`·`sh -c "git commit"` 처럼 `if` 패턴에 맞지 않는 커밋은 통과한다. rebase·cherry-pick·revert·merge 가 만드는 커밋은 pre-commit 을 거치지 않는다.
 - CI(`.github/workflows/test.yml`)도 같은 검사를 실행한다. 검증 명령을 바꾸면 이 workflow 도 함께 고친다.
-  - `tests/*.test.sh` 는 ubuntu gawk·ubuntu mawk·macOS awk 에서 돈다
+  - `tests/*.test.sh` 는 ubuntu gawk·ubuntu mawk·macOS awk 에서 돈다. 로컬과 CI 모두 `tests/run-all.sh` 가 파일을 병렬로 돌린다 (`TEST_JOBS`, 기본 CPU 수)
+  - main push 는 PR 에서 `test` 가 통과한 트리면 `reuse` job 의 판정으로 검사 job 을 건너뛴다 → `tag` 가 재검증을 기다리지 않는다
   - 필수 check 는 집계 job `test` 하나다. job 을 더하면 `test` 의 `needs` 에 넣는다
   - 템플릿 YAML(`plugins/adk/template/.github/**/*.yml`)이 치환 전에도 파싱되는지 `checks` job 이 확인한다
   - 추적성 검사는 개발 중인 템플릿 `spec-trace.sh` 로 범위를 좁혀 돈다 → 템플릿 안의 예시가 adk 의 TC 로 세지 않는다. `verify.sh` 가 먼저 돌리는 `.github/spec-trace.sh` 는 배포된 사본이고 기본 범위로 돈다 → 수동 확인 목록(`M MANUAL`)은 범위를 좁힌 두 번째 출력을 본다
 - 보안 경계 조건(커밋·merge 차단, 읽기 전용 agent 제한)을 고치거나 더하면 `tests/mutations.tsv` 도 고친다
   - 전체 실행은 `sh tests/mutation.sh . tests/mutations.tsv` (행마다 테스트를 다시 돌려 오래 걸린다 → CI `mutation` job 이 돈다)
+  - CI 는 행을 러너 넷으로 나누고(`MUTATION_SHARD`), 잡힌 행은 첫 실패에서 끝낸다(`ADK_FAIL_FAST` → 목록이 가리키는 테스트는 실패 기록을 `tests/fail-fast.sh` 의 `failed` 로 한다). PR 에서 `docs/`·루트 문서·`plugin.json` 만 바뀌면 건너뛴다 (`tests/mutation-needed.sh`)
 - 완료 판정은 스펙 §3·§4·§6 항목별로 구현 위치와 TC 를 대조하고, 반대로 diff 의 새 분기·문구마다 근거 스펙 ID 를 찾는다 (`plugins/adk/template/docs/rules_spec.md` §2.2, `/adk:verify`).
 - 막는 장치를 바꿨으면 이전 버전들과 같은 입력으로 판정을 비교해, 다시 풀린 입력이 의도한 것인지 확인한다 (`/adk:verify` 2-3).
 - 변경이 닿는 경로(같은 입력을 읽는 곳, 같은 산출물을 만드는 곳)를 모두 세고, 고치지 않은 경로는 왜 영향이 없는지 말할 수 있어야 한다.
@@ -186,6 +174,7 @@ main 에 merge 된 version 이 곧 배포다. 적용 저장소는 adk 의 검증
 - adk 변경은 adk 안에서 확인한 뒤 merge 한다. 확인할 수단이 없으면 배포 전에 그 수단부터 만든다
 - 이슈의 닫는 조건에 "적용 저장소에서 관측" 을 쓰지 않는다
 - 확인하지 못한 항목이 남은 변경은 `version` 을 올리지 않는다
+- `version` 은 배포 묶음의 마지막 PR 에 싣는다 → version 만 올리는 PR 을 따로 만들지 않는다. 그 PR 의 `runtime` job 이 배포 전 확인이고, merge 하면 main push 가 재검증 없이 태그를 단다 (사이에 다른 merge 가 끼어 트리가 다르면 다시 검증한다)
 - `version` 을 올린 PR 은 `test.yml` 의 `runtime` job 이 Claude Code 와 시험 저장소(`hwanyu365/agentic-dev-kit-test`, private)로 렌더한 틀의 세션 시작 hook·deny 규칙·trust 전후 allow·리뷰 워크플로·리뷰 job 의 격리(하위 셸 자격 증명 scrub, 저장소 밖 읽기 거부)를 확인한다 (`tests/runtime.sh`)
   - 시험 저장소의 main 은 매 실행마다 렌더 결과로 덮인다. 손으로 고치지 않는다
   - secret: adk `CLAUDE_CODE_OAUTH_TOKEN`·`ADK_TEST_TOKEN`(시험 저장소 한정 fine-grained PAT), 시험 저장소 `CLAUDE_CODE_OAUTH_TOKEN`
@@ -223,7 +212,7 @@ main 에 merge 된 version 이 곧 배포다. 적용 저장소는 adk 의 검증
   - draft 는 팀원에게 보일 준비가 안 된 상태(리뷰 또는 CI 미통과)다 → CI·리뷰를 통과하면 ready 로 바꾼다. ready 뒤 head 가 바뀌어도 draft 로 되돌리지 않는다.
 - 리뷰: `github`
   - `github`: 로컬 리뷰 없이 push 한다 → PR 마다 `claude-review.yml` 이 리뷰한다.
-    - 워크플로 파일을 바꾸는 PR 은 리뷰 action 이 실행을 건너뛴다 → 로컬 `adk:reviewer` 로 리뷰하고 요약을 PR 코멘트로 남긴다. merge 게이트는 Claude App 이 쓴 요약만 인정하므로 그 PR 은 저장소 소유자가 merge 한다.
+    - 워크플로 파일을 바꾸는 PR 은 리뷰 action 이 실행을 건너뛴다 → `/adk:ship` 1-1 처럼 통과 기록을 넘겨 로컬 `adk:reviewer` 로 리뷰하고 요약을 PR 코멘트로 남긴다. merge 게이트는 Claude App 이 쓴 요약만 인정하므로 그 PR 은 저장소 소유자가 merge 한다.
   - 항목마다 처리 결과를 "리뷰 대응" 코멘트로 남긴다 (`/adk:ship` 3-2) → 다음 라운드 리뷰가 이전 항목의 상태를 이어받는다.
   - 조사로 확인한 미해결 Blocking·Should Fix 가 있으면 반영 후 재리뷰(2라운드까지), Nits 만 남으면 반영하지 않고 merge 가능으로 판정한다 (`/adk:ship` 3-4). 반영·merge 를 언제 하는지는 자율 범위를 따른다.
   - 팀원 리뷰는 `/adk:watch` 가 반영 후 amend·push → 지적 스레드마다 답글·resolve 와 "리뷰 대응" 코멘트 → 재리뷰 요청 순서로 처리하고, 현재 head 의 승인을 확인한 뒤 merge 한다 (`/adk:ship` 3-5).

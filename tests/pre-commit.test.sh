@@ -1,6 +1,7 @@
 #!/bin/sh
 # 템플릿 .githooks/pre-commit 검사: 실제 저장소·워크트리에서 git commit 을 돌려, 커밋되는 작업 트리 기준으로 막는지 본다.
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 W=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template
 fail=0
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT
@@ -12,7 +13,7 @@ cp "$W/.claude/hooks/hooks-path.sh" "$r/m/.claude/hooks/"
 awk '{ if ($0 == "{{VERIFY_CMD}}") print "true"; else print }' "$W/.claude/hooks/verify.sh" > "$r/m/.claude/hooks/verify.sh"
 printf '# s\n' > "$r/m/docs/specification.md"
 cd "$r/m" && git init -q && git config user.email t@t && git config user.name t && git add -A && git commit -qm i && git worktree add -q ../wt -b x || { echo "FAIL 준비"; exit 1; }
-t() { [ "$2" = "$3" ] || { echo "FAIL $1: 기대 $3, 실제 $2"; fail=1; }; }
+t() { [ "$2" = "$3" ] || { echo "FAIL $1: 기대 $3, 실제 $2"; failed; }; }
 c() { git "$@" >/dev/null 2>&1; echo $?; }
 v() { (cd "$1" && sh .claude/hooks/verify.sh >/dev/null 2>&1); echo $?; }
 
@@ -34,7 +35,7 @@ git config core.hooksPath .githooks
 # 실행 권한은 Windows 에서 chmod -x 가 듣지 않아 Linux 에서만 검사된다
 if chmod -x .githooks/pre-commit 2>/dev/null && [ ! -x .githooks/pre-commit ]; then
   t "실행 권한이 없으면 커밋 직전 확인 실패" "$(sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 2
-  v "$r/m" >/dev/null; [ -x .githooks/pre-commit ] || { echo "FAIL 검증이 pre-commit 실행 권한을 되살리지 않음"; fail=1; }
+  v "$r/m" >/dev/null; [ -x .githooks/pre-commit ] || { echo "FAIL 검증이 pre-commit 실행 권한을 되살리지 않음"; failed; }
 fi
 
 # 커밋되는 작업 트리의 기록으로 판정한다 (명령 형태와 무관)
@@ -91,7 +92,7 @@ done
 
 # TC#136 /adk:verify 의 목록 확인 명령도 정규식 오류를 종료 코드로 드러낸다
 vc=$(awk -F'`' '/secret-files\.regex <\/dev\/null/ { print $2; exit }' "$W/../skills/verify/SKILL.md")
-[ -n "$vc" ] || { echo "FAIL TC#136 verify 에 목록 확인 명령 없음"; fail=1; }
+[ -n "$vc" ] || { echo "FAIL TC#136 verify 에 목록 확인 명령 없음"; failed; }
 cp "$r/sf" "$r/ci/.github/secret-files.regex"
 t "TC#136 정상 목록 → 1 이하" "$( (cd "$r/ci" && sh -c "$vc" >/dev/null 2>&1); [ $? -le 1 ] && echo ok)" ok
 printf 'a(\n' >> "$r/ci/.github/secret-files.regex"
@@ -117,19 +118,19 @@ printf '[core]\n\thooksPath = /elsewhere\n' > "$r/gg"
 o=$(cd "$r/q" && GIT_CONFIG_GLOBAL="$r/gg" sh .claude/hooks/hooks-path.sh 2>&1); rc=$?
 t "TC#137 전역에만 다른 hook 경로 → 실패" "$rc" 2
 t "TC#137 로컬 hook 경로는 그대로 비어 있음" "$(git -C "$r/q" config --local --get core.hooksPath)" ""
-case "$o" in *"git config --local core.hooksPath .githooks"*) ;; *) echo "FAIL TC#137 안내에 --local 설정 명령 없음: $o"; fail=1 ;; esac
-case "$o" in *"꺼진다"*) ;; *) echo "FAIL TC#137 안내에 전역 hook 이 꺼진다는 문구 없음: $o"; fail=1 ;; esac
+case "$o" in *"git config --local core.hooksPath .githooks"*) ;; *) echo "FAIL TC#137 안내에 --local 설정 명령 없음: $o"; failed ;; esac
+case "$o" in *"꺼진다"*) ;; *) echo "FAIL TC#137 안내에 전역 hook 이 꺼진다는 문구 없음: $o"; failed ;; esac
 t "TC#137 커밋 직전 확인도 실패" "$(cd "$r/q" && GIT_CONFIG_GLOBAL="$r/gg" sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 2
 t "hook 경로가 맞는 클론의 커밋 직전 확인" "$(cd "$r/m" && sh .claude/hooks/hooks-path.sh --check >/dev/null 2>&1; echo $?)" 0
 
 # 세션 시작 hook 과 pre-commit 을 건너뛰는 명령의 deny
 s="$W/.claude/settings.json"
-grep -q 'hooks-path.sh' "$s" || { echo "FAIL settings.json 에 세션 시작 hook(hooks-path.sh) 없음"; fail=1; }
+grep -q 'hooks-path.sh' "$s" || { echo "FAIL settings.json 에 세션 시작 hook(hooks-path.sh) 없음"; failed; }
 for p in '"if": "Bash(git commit*)"' '"if": "Bash(git * commit*)"'; do
-  grep -qF "$p" "$s" || { echo "FAIL settings.json 에 커밋 직전 hook 경로 확인($p) 없음"; fail=1; }
+  grep -qF "$p" "$s" || { echo "FAIL settings.json 에 커밋 직전 hook 경로 확인($p) 없음"; failed; }
 done
-grep -qF 'hooks-path.sh --check' "$s" || { echo "FAIL settings.json 에 hooks-path.sh --check 없음"; fail=1; }
+grep -qF 'hooks-path.sh --check' "$s" || { echo "FAIL settings.json 에 hooks-path.sh --check 없음"; failed; }
 for p in 'Bash(git *--no-veri*)' 'Bash(git commit -n*)' 'Bash(git commit * -n *)' 'Bash(git commit * -n)' 'Bash(git * commit -n*)' 'Bash(git * commit * -n *)' 'Bash(git * commit * -n)' 'Bash(*hooksPath*)' 'Bash(*hookspath*)' 'Bash(*HOOKSPATH*)' 'Bash(*GIT_CONFIG*)' 'Bash(git *commit-tree*)' 'Bash(git *hash-object*)'; do
-  grep -qF "\"$p\"" "$s" || { echo "FAIL settings.json deny 에 $p 없음"; fail=1; }
+  grep -qF "\"$p\"" "$s" || { echo "FAIL settings.json deny 에 $p 없음"; failed; }
 done
 [ $fail -eq 0 ] && echo PASS || exit 1

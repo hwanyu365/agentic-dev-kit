@@ -1,13 +1,14 @@
 #!/bin/sh
 # 플러그인 hooks/readonly-agent.sh 검사: PreToolUse 입력(JSON 원문)의 agent_type·command 를 바꿔 끼워 종료 코드를 비교한다.
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 # 허용 목록 방식이다 → 통과 경우는 리뷰어가 쓰는 조회 명령, 차단 경우는 우회 변형과 쓰기 명령이다.
 h=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/hooks/readonly-agent.sh
 fail=0
 j() { printf '{"session_id":"s","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"%s","description":"d"}}' "$1" "$2"; }
 t() { # 기대종료코드 agent 명령(JSON 문자열 안의 원문)
   j "$2" "$3" | sh "$h" 2>/dev/null; rc=$?
-  [ $rc -eq "$1" ] || { echo "FAIL [$2] $3: 기대 $1, 실제 $rc"; fail=1; }
+  [ $rc -eq "$1" ] || { echo "FAIL [$2] $3: 기대 $1, 실제 $rc"; failed; }
 }
 r=adk:reviewer
 
@@ -32,8 +33,12 @@ t 0 $r 'git rev-parse HEAD && git merge-base origin/main HEAD'
 t 0 $r 'cd E:/w/x && git status --short'
 t 0 $r 'grep -n \"git push; echo\" README.md'
 t 0 $r 'ls plugins/adk/hooks'
-t 0 $r 'sh tests/spec-trace.test.sh'
-t 0 $r 'sh .claude/hooks/verify.sh'
+# TC#154 테스트·검증 명령은 실행하지 않는다 → 부르는 쪽이 통과 기록을 넘긴다
+for a in $r adk:spec-verifier; do
+  t 2 $a 'sh tests/spec-trace.test.sh'
+  t 2 $a 'sh .claude/hooks/verify.sh'
+  t 2 $a 'sh .claude/hooks/verify.sh --check'
+done
 t 0 adk:spec-verifier 'git grep -n -w --untracked \"TC''#3\"'
 t 2 adk:spec-verifier 'gh pr edit 16 --body x'
 t 2 adk:spec-verifier 'git commit -qm x'
@@ -248,11 +253,11 @@ t 0 $r 'git fetch -q origin'
 # 다른 agent·메인 세션은 이 hook 의 대상이 아니다
 t 0 general-purpose 'gh pr comment 16 --body \"x\"'
 t 0 '' 'git push'
-printf '{"agent_type":"adk:reviewer","tool_input":{}}' | sh "$h" 2>/dev/null; [ $? -eq 2 ] || { echo "FAIL 명령 없음은 차단"; fail=1; }
+printf '{"agent_type":"adk:reviewer","tool_input":{}}' | sh "$h" 2>/dev/null; [ $? -eq 2 ] || { echo "FAIL 명령 없음은 차단"; failed; }
 # TC#135 플러그인 PreToolUse hook 은 실패·시간 초과해도 도구 호출을 통과시키지 않는다
 py=$(command -v python3 || command -v python) || { echo "FAIL TC#135 python 없음"; exit 1; }
 o=$("$py" -c 'import json, sys
 hs = [h for m in json.load(open(sys.argv[1], encoding="utf-8"))["hooks"].get("PreToolUse", []) for h in m["hooks"]]
 print(len(hs), sum(1 for h in hs if h.get("onFailure") != "block"))' "$(dirname "$h")/hooks.json")
-case "$o" in "0 "*|*" "[1-9]*|'') echo "FAIL TC#135 PreToolUse hook 수·onFailure 아닌 수: $o"; fail=1 ;; esac
+case "$o" in "0 "*|*" "[1-9]*|'') echo "FAIL TC#135 PreToolUse hook 수·onFailure 아닌 수: $o"; failed ;; esac
 [ $fail -eq 0 ] && echo PASS || exit 1

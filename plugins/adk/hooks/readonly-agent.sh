@@ -77,10 +77,6 @@ END {
     w1 = W[t, 1]
     # printf·test 는 넣지 않는다 → bash 내장은 -v 의 배열 첨자를 다시 확장해 작은따옴표 안의 치환도 실행한다.
     if (w1 ~ /^(cd|cat|head|tail|wc|grep|ls|cut|tr|diff|pwd|echo|true|basename|dirname|which)$/) continue
-    if (w1 == "sh") {
-      if (nw == 2 && (W[t, 2] ~ /^tests\/[A-Za-z0-9_-]+\.test\.sh$/ || W[t, 2] == ".claude/hooks/verify.sh")) continue
-      no("sh " W[t, 2])
-    }
     if (w1 == "git") {
       j = 2
       while (j <= nw && (W[t, j] == "-C" || W[t, j] == "--no-pager")) j += (W[t, j] == "-C") ? 2 : 1
@@ -151,6 +147,6 @@ case "$v" in
   OK) exit 0 ;;
 esac
 echo "읽기 전용 agent 에서 허용하지 않는 명령 (${v#DENY })." >&2
-echo "허용: git 조회(log diff show status grep ls-files ls-tree rev-parse rev-list merge-base blame range-diff cat-file describe shortlog for-each-ref show-ref diff-tree name-rev, fetch 는 원격 이름과 : 없는 ref 만), gh 조회(pr view/diff/checks/list/status, issue view/list/status, run·workflow view/list, repo view, release view/list, search, 쓰기 옵션 없는 api, --web 제외), cat head tail wc grep ls cut tr diff pwd echo true basename dirname which cd, sh tests/*.test.sh, sh .claude/hooks/verify.sh" >&2
+echo "허용: git 조회(log diff show status grep ls-files ls-tree rev-parse rev-list merge-base blame range-diff cat-file describe shortlog for-each-ref show-ref diff-tree name-rev, fetch 는 원격 이름과 : 없는 ref 만), gh 조회(pr view/diff/checks/list/status, issue view/list/status, run·workflow view/list, repo view, release view/list, search, 쓰기 옵션 없는 api, --web 제외), cat head tail wc grep ls cut tr diff pwd echo true basename dirname which cd. 테스트·검증 명령은 실행하지 않는다 → 부르는 쪽이 넘긴 통과 기록을 근거로 한다" >&2
 echo "확장(\$·중괄호·glob)·치환·괄호·파일 리다이렉트·셸 감싸기는 쓰지 않는다. 막힌 확인은 결론에 막힌 이유와 필요한 것을 적는다." >&2
 exit 2
