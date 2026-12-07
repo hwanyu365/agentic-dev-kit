@@ -23,9 +23,13 @@ grep -q '^== tests/a.test.sh$' "$r/out" && grep -q '^== tests/c.test.sh$' "$r/ou
 t "TC#148 없는 파일 → 실패" "$(ra tests/none.test.sh)" 1
 rm -f "$r/tests/"*.test.sh
 t "TC#148 테스트 파일이 없음 → 실패" "$(ra)" 1
-# 병렬: 작업자 3 이면 1초씩 세 파일이 3초보다 짧게 끝난다
-for x in 1 2 3; do printf 'sleep 1\n' > "$r/tests/s$x.test.sh"; done
-s=$(date +%s); J=3 ra >/dev/null; e=$(( $(date +%s) - s ))
-[ "$e" -lt 3 ] || { echo "FAIL TC#148 작업자 3 인데 ${e}초 → 병렬로 돌지 않음"; fail=1; }
+# 병렬은 실행 시간이 아니라 실행 중 표지로 본다 → 부하가 큰 러너에서도 판정이 같다.
+# 파일마다 자기 표지를 남기고 셋이 모두 보일 때까지 기다린다 → 순서대로 돌면 첫 파일이 나머지를 보지 못하고 실패한다.
+for x in 1 2 3; do
+  printf ': > m%s\nn=0\nwhile [ $n -lt ${WAIT:-10} ]; do\n  [ -f m1 ] && [ -f m2 ] && [ -f m3 ] && exit 0\n  sleep 1; n=$((n + 1))\ndone\nexit 1\n' "$x" > "$r/tests/s$x.test.sh"
+done
+t "TC#148 작업자 3 이면 세 파일이 동시에 실행 중" "$(ra)" 0
+rm -f "$r"/m?
+t "TC#148 작업자 1 이면 동시에 실행되지 않음" "$(J=1 WAIT=2 ra)" 1
 
 [ $fail -eq 0 ] && echo PASS || exit 1

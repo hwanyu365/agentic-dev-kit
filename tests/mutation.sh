@@ -16,6 +16,8 @@ if [ -n "${MUTATION_SHARD+x}" ]; then
   esac
   case $I$N in *[!0-9]*) N=0 ;; esac
   [ "$N" -gt 0 ] && [ "$I" -lt "$N" ] || { echo "MUTATION_SHARD 형식 오류: '$MUTATION_SHARD' (i/n, 0 <= i < n)" >&2; exit 2; }
+  # 분할은 이 실행의 행에만 건다 → 테스트가 다시 부르는 mutation.sh 에 넘기면 그 안의 행이 걸러진다.
+  unset MUTATION_SHARD
 fi
 w=$(mktemp -d); trap 'rm -rf "$w"' EXIT
 mkdir "$w/base" "$w/out"

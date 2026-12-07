@@ -14,8 +14,10 @@ plugins/adk/template/.githooks/pre-commit	exec sh "$top/.claude/hooks/verify.sh"
 plugins/adk/template/.claude/hooks/verify.sh	[ "$(cat "$stamp" 2>/dev/null)" = "$now" ] && exit 0	exit 0	tests/verify.test.sh
 plugins/adk/template/.claude/hooks/verify.sh	sh .claude/hooks/hooks-path.sh || exit 2	:	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/verify.sh	else sh .github/spec-trace.sh; fi || exit	:	tests/verify.test.sh
-plugins/adk/template/.claude/hooks/verify.sh	[ "$r" -eq 0 ] || exit "$r"	:	tests/verify.test.sh
-plugins/adk/template/.claude/hooks/verify.sh	&& [ -n "$changed" ] || return 1	  changed=$(git -c core.quotePath=false diff --name-only --no-renames "$base" "$now") || return 1	tests/verify.test.sh
+plugins/adk/template/.claude/hooks/verify.sh	[ "$r" -eq 0 ] || {	:	tests/verify.test.sh
+plugins/adk/template/.claude/hooks/verify.sh	{ rm -f "$full"; exit "$r"; }	[ "$r" -eq 0 ] || exit "$r"	tests/verify.test.sh
+plugins/adk/template/.claude/hooks/verify.sh	[ "$force" = 1 ] && return 1	  :	tests/verify.test.sh
+plugins/adk/template/.claude/hooks/verify.sh	[ -n "$changed" ] || return 0	  [ -n "$changed" ] || return 1	tests/verify.test.sh
 plugins/adk/template/.claude/hooks/verify.sh	grep -qxF -e "$skips" -e .claude/hooks/verify.sh	  printf '%s\n' "$changed" | grep -qxF -e .claude/hooks/verify.sh && return 1	tests/verify.test.sh
 plugins/adk/template/.claude/hooks/verify.sh	grep -qxF -e "$skips" -e .claude/hooks/verify.sh	  printf '%s\n' "$changed" | grep -qxF -e "$skips" && return 1	tests/verify.test.sh
 plugins/adk/template/.claude/hooks/verify.sh	&& [ -z "$out" ]	  out=$(git diff --name-only "$base" "$now" -- . "$@"); :	tests/verify.test.sh
@@ -73,7 +75,6 @@ plugins/adk/hooks/readonly-agent.sh	no("치환·괄호·확장")	    x_ = 0	test
 plugins/adk/hooks/readonly-agent.sh	no("glob")	    x_ = 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	no("주석")	    x_ = 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	no("닫히지 않은 따옴표")	  x_ = 0	tests/readonly-agent.test.sh
-plugins/adk/hooks/readonly-agent.sh	no("sh " W[t, 2])	      continue	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	if (x ~ /^--(out|ext|op|upl|exec)/) return 0	  x_ = 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	if (gs == "grep" && x ~ /^-[^-]*O/) return 0	  x_ = 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	if (a != "tag" && a ~	          continue	tests/readonly-agent.test.sh

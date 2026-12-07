@@ -27,6 +27,7 @@ argument-hint: "[이슈 번호]"
 
 - 리뷰 `local` 이면 push 마다 그 전에 대화 이력 없는 읽기 전용 subagent(`adk:reviewer`)의 리뷰를 받는다 → 구현한 맥락을 모르는 쪽이 읽어야 자기 코드를 근거로 넘어가지 않는다.
 - 넘기는 필드와 범위는 [review.md](review.md) "로컬 리뷰" 를 따른다. 지적은 3의 조사로 정리하고, Blocking·Should Fix 가 0건이 된 뒤 push 한다.
+- agent 가 도는 동안 워크트리를 바꾸지 않는다 → 반영은 리뷰가 끝난 뒤 한다.
 - 리뷰 `github` 이면 하지 않는다 → PR 의 `claude-review.yml` 이 리뷰한다.
 
 ## 2. draft PR

@@ -1,5 +1,6 @@
 #!/bin/sh
 # 인자 없음: CI 와 같은 검사를 돌리고, 통과하면 그 시점의 작업 트리 해시를 남긴다.
+# --full: 마지막 전체 통과와 같은 트리이거나 범위 안 변경뿐이어도 검증 명령을 돌린다 → 의존성·도구처럼 트리 밖이 바뀐 경우.
 # --check: 커밋 직전 .githooks/pre-commit 이 부른다. 남긴 해시와 지금 작업 트리가 다르면 막는다 → 검증 뒤 고친 채로 커밋하지 않는다.
 cd "$(git rev-parse --show-toplevel)" || exit 2
 stamp=$(git rev-parse --path-format=absolute --git-path add-verified)
@@ -24,13 +25,17 @@ fi
 sh .claude/hooks/hooks-path.sh || exit 2
 
 full=$(git rev-parse --path-format=absolute --git-path add-verified-full)
+force=0; [ "${1-}" = --full ] && force=1
 skips=.github/verify-skip-paths
 
 # 판정하지 못하면 거짓 → 검증 명령 전체를 돌린다.
 skip() {
+  [ "$force" = 1 ] && return 1
   base=$(cat "$full" 2>/dev/null) || return 1
   now=$(tree) || return 1
-  changed=$(git -c core.quotePath=false diff --name-only --no-renames "$base" "$now") && [ -n "$changed" ] || return 1
+  changed=$(git -c core.quotePath=false diff --name-only --no-renames "$base" "$now") || return 1
+  # 같은 트리는 검증 명령을 이미 통과했다.
+  [ -n "$changed" ] || return 0
   # 범위 파일·이 스크립트가 바뀐 변경은 그 변경 자체를 건너뛰게 할 수 있다.
   printf '%s\n' "$changed" | grep -qxF -e "$skips" -e .claude/hooks/verify.sh && return 1
   # 범위 파일이 없거나 유효한 줄이 없으면 제외가 없어 아래 diff 가 changed 와 같다 → 건너뛰지 않는다.
@@ -48,8 +53,12 @@ EOF
 rm -f "$stamp"
 if git rev-parse -q --verify origin/main >/dev/null; then sh .github/spec-trace.sh -b origin/main; else sh .github/spec-trace.sh; fi || exit
 if skip; then
-  echo "검증 명령 건너뜀 → 마지막 전체 통과($base) 뒤 바뀐 파일이 모두 $skips 범위:"
-  printf '  %s\n' "$changed"
+  if [ -z "$changed" ]; then
+    echo "검증 명령 건너뜀 → 마지막 전체 통과($base)와 같은 트리. 다시 돌리려면 --full"
+  else
+    echo "검증 명령 건너뜀 → 마지막 전체 통과($base) 뒤 바뀐 파일이 모두 $skips 범위:"
+    printf '  %s\n' "$changed"
+  fi
   printf '%s\n' "$now" > "$stamp" || { rm -f "$stamp"; echo "작업 트리 해시를 기록하지 못함" >&2; exit 1; }
   echo "검증 통과 → $now"
   exit 0
@@ -64,7 +73,8 @@ sh tests/run-all.sh
 sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.md' ':(exclude)plugins/adk/template/docs/' ':(exclude).github/spec-trace.sh' ':(exclude)plugins/adk/template/.github/spec-trace.sh'
 )
 r=$?
-[ "$r" -eq 0 ] || exit "$r"
+# 실패한 트리에서 같은 트리 건너뛰기가 통과를 내지 않게 기록을 지운다.
+[ "$r" -eq 0 ] || { rm -f "$full"; exit "$r"; }
 # 직전 전체 실행과 비교한다 → 워크트리가 바뀌어도 비교하도록 공통 git 디렉터리에 둔다
 el=$(( $(date +%s) - t0 ))
 secs=$(git rev-parse --path-format=absolute --git-common-dir)/add-verify-secs

@@ -100,7 +100,8 @@ sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.
 
 - agent 는 `sh .claude/hooks/verify.sh` 로 실행한다 → 같은 명령에 추적성 검사를 더해 돌리고, 통과한 작업 트리를 기록한다.
   - 전체 실행 시간을 기록하고 직전보다 1.5배를 넘고 30초 이상 늘면 경고한다 (`.claude/hooks/verify-time.sh`) → `/adk:verify` 1 대로 원인을 찾는다.
-  - 마지막 전체 통과 트리 대비 바뀐 파일이 모두 `.github/verify-skip-paths`(한 줄에 pathspec 하나) 범위 안이면 검증 명령을 건너뛰고 작업 트리만 기록한다. 바뀐 파일이 없거나, 범위 파일·`verify.sh` 가 바뀌었거나, 판정하지 못하면 전체를 돌린다.
+  - 마지막 전체 통과 트리와 같거나, 그 뒤 바뀐 파일이 모두 `.github/verify-skip-paths`(한 줄에 pathspec 하나) 범위 안이면 검증 명령을 건너뛰고 작업 트리만 기록한다. `--full` 이거나, 범위 파일·`verify.sh` 가 바뀌었거나, 직전 전체 실행이 실패했거나, 판정하지 못하면 전체를 돌린다.
+    - 의존성·도구처럼 트리 밖이 바뀌었으면 `--full` 로 돌린다.
   - 통과 뒤 작업 트리(미추적 파일 포함)가 바뀌면 커밋 직전 git pre-commit(`.githooks/pre-commit`)이 막는다. stage 범위는 비교하지 않는다 → 일부만 골라 커밋하지 않는다.
   - pre-commit 은 git 이 실제로 커밋하는 작업 트리에서 돈다 → 워크트리·`git -C`·alias 와 무관하게 그 트리의 비밀 파일과 검증 기록을 본다. hook 경로(`core.hooksPath`)는 세션 시작 hook 과 `verify.sh` 가 `.githooks` 로 맞춘다. `.git/hooks` 에 기존 hook 이 있거나 다른 경로면 바꾸지 않고 실패한다 → 사람이 정리한다. 정리될 때까지는 커밋 명령 직전 hook 이 `git commit`·`git … commit` 을 막는다.
     - pre-commit 을 건너뛰는 명령은 `.claude/settings.json` deny 가 막는다: `--no-verify`(약어 포함), `git commit -n`·`git … commit … -n`, `hooksPath`(소문자·대문자 표기), `GIT_CONFIG*`, `commit-tree`, `hash-object`.

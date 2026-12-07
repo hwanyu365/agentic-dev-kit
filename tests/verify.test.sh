@@ -54,16 +54,26 @@ t "TC#103 범위 안 변경이어도 추적성 검사가 먼저 실패" "$(v)" 1
 cp "$r.spec" docs/specification.md
 echo n > notes/y.txt; v >/dev/null
 t "TC#103 빈 줄·# 줄 뒤의 pathspec 도 범위" "$(ran)" no
+t "TC#106 건너뛴 실행은 전체 통과 기록을 바꾸지 않음" "$(cat "$full")" "$b"
 rm docs/x.md notes/y.txt; v >/dev/null
-t "TC#106 건너뛴 변경을 되돌려 마지막 전체 통과 트리와 같아짐 → 실행" "$(ran)" yes
+t "TC#106 건너뛴 변경을 되돌려 마지막 전체 통과 트리와 같아짐 → 미실행" "$(ran)" no
 echo s > src/s.txt; v >/dev/null; ran >/dev/null
 
 echo b >> a.txt; t "TC#104 범위 밖 변경 → 검증 명령의 종료 코드를 따름" "$(FAILCMD=1 v)" 1; ran >/dev/null; v >/dev/null
 t "TC#104 범위 밖 파일 변경 → 실행" "$(ran)" yes
 v >/dev/null; ran >/dev/null; echo h > '# 주석'; v >/dev/null
 t "TC#104 범위 파일의 # 줄과 같은 이름의 파일은 범위 밖 → 실행" "$(ran)" yes
-v >/dev/null
-t "TC#104 변경 0건 → 실행" "$(ran)" yes
+o=$(sh .claude/hooks/verify.sh 2>&1); rc=$?
+t "TC#153 같은 트리 → 종료 코드" "$rc" 0; t "TC#153 같은 트리 → 검증 명령 미실행" "$(ran)" no; t "TC#153 같은 트리 → check 통과" "$(c)" 0
+case "$o" in *"같은 트리"*--full*) ;; *) echo "FAIL TC#153 같은 트리·--full 안내를 출력하지 않음: $o"; failed ;; esac
+sh .claude/hooks/verify.sh --full >/dev/null 2>&1
+t "TC#153 --full → 실행" "$(ran)" yes; t "TC#153 --full 뒤 check 통과" "$(c)" 0
+t "TC#153 --full 실패 → 검증 명령의 종료 코드" "$(FAILCMD=1 sh .claude/hooks/verify.sh --full >/dev/null 2>&1; echo $?)" 1; ran >/dev/null; v >/dev/null
+t "TC#153 전체 실행 실패 뒤 같은 트리 → 실행" "$(ran)" yes
+echo u > u.txt; v >/dev/null
+t "TC#153 미추적 파일 하나 추가 → 실행" "$(ran)" yes
+rm -f "$full"; v >/dev/null
+t "TC#153 전체 통과 기록 없음 → 실행" "$(ran)" yes
 echo .github/ >> .github/verify-skip-paths; v >/dev/null
 t "TC#104 범위 안에 있는 범위 파일 변경 → 실행" "$(ran)" yes
 echo .claude/ >> .github/verify-skip-paths; v >/dev/null; ran >/dev/null

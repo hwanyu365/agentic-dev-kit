@@ -33,8 +33,12 @@ t 0 $r 'git rev-parse HEAD && git merge-base origin/main HEAD'
 t 0 $r 'cd E:/w/x && git status --short'
 t 0 $r 'grep -n \"git push; echo\" README.md'
 t 0 $r 'ls plugins/adk/hooks'
-t 0 $r 'sh tests/spec-trace.test.sh'
-t 0 $r 'sh .claude/hooks/verify.sh'
+# TC#154 테스트·검증 명령은 실행하지 않는다 → 부르는 쪽이 통과 기록을 넘긴다
+for a in $r adk:spec-verifier; do
+  t 2 $a 'sh tests/spec-trace.test.sh'
+  t 2 $a 'sh .claude/hooks/verify.sh'
+  t 2 $a 'sh .claude/hooks/verify.sh --check'
+done
 t 0 adk:spec-verifier 'git grep -n -w --untracked \"TC''#3\"'
 t 2 adk:spec-verifier 'gh pr edit 16 --body x'
 t 2 adk:spec-verifier 'git commit -qm x'

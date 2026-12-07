@@ -74,6 +74,10 @@ done
 printf '[ "$ADK_FAIL_FAST" = 1 ] || exit 0\nd=$(cd "$(dirname "$0")/.." && pwd)\nsh "$d/src/gate.sh" no >/dev/null 2>&1 && exit 1\nexit 0\n' > "$r/p/tests/ff.test.sh"
 git -C "$r/p" add -A && git -C "$r/p" -c user.email=t@t -c user.name=t commit -qm ff
 t "TC#146 ADK_FAIL_FAST 전달" "$(m "src/gate.sh${T}[ \"\$1\" = ok ] || exit 2${T}:${T}tests/ff.test.sh")" 0
+# TC#146 MUTATION_SHARD 는 테스트에 전달되지 않는다 → 테스트 안에서 다시 부르는 mutation.sh 의 행이 걸러지지 않는다
+printf '[ -z "${MUTATION_SHARD+x}" ] || exit 1\nd=$(cd "$(dirname "$0")/.." && pwd)\nsh "$d/src/gate.sh" no >/dev/null 2>&1 && exit 1\nexit 0\n' > "$r/p/tests/ns.test.sh"
+git -C "$r/p" add -A && git -C "$r/p" -c user.email=t@t -c user.name=t commit -qm ns
+t "TC#146 MUTATION_SHARD 미전달" "$(ms 0/1 "src/gate.sh${T}[ \"\$1\" = ok ] || exit 2${T}:${T}tests/ns.test.sh")" 0
 
 # TC#147 목록이 가리키는 테스트 파일은 실패 기록을 모두 fail-fast 함수로 한다
 for f in $(grep -v '^#' "$A/tests/mutations.tsv" | awk -F'\t' 'NF == 4 { print $4 }' | sort -u); do
