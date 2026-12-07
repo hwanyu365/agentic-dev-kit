@@ -18,7 +18,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/readonly-agent.sh\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/readonly-agent.sh\"",
+            "onFailure": "block"
           }
         ]
       }

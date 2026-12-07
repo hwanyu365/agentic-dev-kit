@@ -54,6 +54,7 @@ plugins/adk/template/.claude/hooks/merge-gate.sh	if ($p | length) != 2 then "ver
 plugins/adk/template/.claude/hooks/merge-gate.sh	blocking) deny	  blocking) exit 0 ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	format) deny	  format) exit 0 ;;	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	*) deny "PR $1 현재 head($2)	    *) exit 0 ;;	tests/merge-gate.test.sh
+plugins/adk/hooks/hooks.json	"onFailure": "block"	            "onFailure": "continue"	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	grep -qE '"agent_type"	exit 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	if (raw == "") no(	  x_ = 0	tests/readonly-agent.test.sh
 plugins/adk/hooks/readonly-agent.sh	else no("JSON escape	      else c = d	tests/readonly-agent.test.sh
