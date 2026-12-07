@@ -327,4 +327,12 @@ tm '## GIT\n' '12 -' 'gh pr merge 12 --squash'
 tm - '12 -' 'gh pr merge 12 --squash'
 tm - deny 'gh pr merge 12 --rebase'
 tm "$rb" none 'gh pr view 12 --json mergeable'
+# TC#142 스킬이 지시하는 gh pr merge 명령은 allow 의 접두 규칙(gh pr merge --<방식>)으로 시작한다 → dontAsk 에서 거부되지 않는다
+sk="$(dirname "$0")/../plugins/adk/skills"
+n=0
+for c in $(grep -rhoE '`gh pr merge [^`]*`' "$sk" --include=*.md | tr ' ' ''); do
+  n=$((n + 1)); c=$(printf '%s' "$c" | tr '' ' ')
+  case "$c" in '`gh pr merge --'*) ;; *) echo "FAIL TC#142 allow 접두와 맞지 않는 merge 명령: $c"; fail=1 ;; esac
+done
+[ "$n" -gt 0 ] || { echo "FAIL TC#142 스킬에서 merge 명령을 찾지 못함"; fail=1; }
 [ $fail -eq 0 ] && echo PASS-판정 || exit 1
