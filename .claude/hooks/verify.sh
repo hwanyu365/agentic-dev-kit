@@ -54,34 +54,24 @@ if skip; then
   echo "검증 통과 → $now"
   exit 0
 fi
+t0=$(date +%s)
 # CI 의 run 단계와 같은 셸 규칙(-e)으로 서브셸에서 돌린다 → 검증 명령의 cd 가 아래 해시 기록에 번지지 않는다.
 # 서브셸을 || 뒤에 두면 -e 가 꺼지므로 종료 코드는 따로 본다.
 (
 set -e
 claude plugin validate .
-sh tests/merge-gate.test.sh
-sh tests/commit-gate.test.sh
-sh tests/pre-commit.test.sh
-sh tests/spec-trace.test.sh
-sh tests/verify.test.sh
-sh tests/review-format.test.sh
-sh tests/review-prompt.test.sh
-sh tests/readonly-agent.test.sh
-sh tests/skill-size.test.sh
-sh tests/render.test.sh
-sh tests/mutation.test.sh
-sh tests/runtime.test.sh
-sh tests/probe.test.sh
-sh tests/readme-commands.test.sh
-sh tests/cleanup.test.sh
-sh tests/watch.test.sh
-sh tests/decision-page.test.sh
-sh tests/auto-continue.test.sh
-sh tests/git-env.test.sh
+sh tests/run-all.sh
 sh plugins/adk/template/.github/spec-trace.sh -- ':(exclude)docs/' ':(exclude)*.md' ':(exclude)plugins/adk/template/docs/' ':(exclude).github/spec-trace.sh' ':(exclude)plugins/adk/template/.github/spec-trace.sh'
 )
 r=$?
 [ "$r" -eq 0 ] || exit "$r"
+# 직전 전체 실행과 비교한다 → 워크트리가 바뀌어도 비교하도록 공통 git 디렉터리에 둔다
+el=$(( $(date +%s) - t0 ))
+secs=$(git rev-parse --path-format=absolute --git-common-dir)/add-verify-secs
+prev=$(cat "$secs" 2>/dev/null)
+echo "검증 시간 ${el}초 (직전 ${prev:-기록 없음})"
+sh .claude/hooks/verify-time.sh "$prev" "$el"
+echo "$el" > "$secs" || echo "검증 시간을 기록하지 못함" >&2
 tree > "$stamp" || { rm -f "$stamp"; echo "작업 트리 해시를 기록하지 못함" >&2; exit 1; }
 cp "$stamp" "$full" || rm -f "$full"
 echo "검증 통과 → $(cat "$stamp")"

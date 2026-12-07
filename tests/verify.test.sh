@@ -1,18 +1,19 @@
 #!/bin/sh
 # 템플릿 .claude/hooks/verify.sh 검사: 검증 명령을 바꿔 끼워 기록·--check 결과를 기대값과 비교한다.
 . "$(dirname "$0")/git-env.sh"
+. "$(dirname "$0")/fail-fast.sh"
 W=$(cd "$(dirname "$0")/.." && pwd)/plugins/adk/template
 r=$(mktemp -d); trap 'rm -rf "$r"' EXIT
 cd "$r"; git init -q; git config user.email t@t; git config user.name t
 mkdir -p docs .github .claude/hooks src
 cp "$W/.github/spec-trace.sh" .github/
-mkdir -p .githooks; cp "$W/.githooks/pre-commit" .githooks/; cp "$W/.claude/hooks/hooks-path.sh" .claude/hooks/
+mkdir -p .githooks; cp "$W/.githooks/pre-commit" .githooks/; cp "$W/.claude/hooks/hooks-path.sh" "$W/.claude/hooks/verify-time.sh" .claude/hooks/
 fail=0
 # macOS awk 는 -v 값의 줄바꿈을 거부한다 → 여러 줄 검증 명령은 환경 변수로 넘긴다
 mk() { C="$1" awk '{ if ($0 == "{{VERIFY_CMD}}") print ENVIRON["C"]; else print }' "$W/.claude/hooks/verify.sh" > .claude/hooks/verify.sh; }
 v() { sh .claude/hooks/verify.sh >/dev/null 2>&1; echo $?; }
 c() { sh .claude/hooks/verify.sh --check >/dev/null 2>&1; echo $?; }
-t() { [ "$2" = "$3" ] || { echo "FAIL $1: 기대 $3, 실제 $2"; fail=1; }; }
+t() { [ "$2" = "$3" ] || { echo "FAIL $1: 기대 $3, 실제 $2"; failed; }; }
 
 printf '# s\n' > docs/specification.md
 mk true
@@ -43,7 +44,7 @@ v >/dev/null; ran >/dev/null
 echo d > docs/x.md
 b=$(cat "$full"); o=$(sh .claude/hooks/verify.sh 2>&1); rc=$?
 t "TC#103 범위 안 미추적 파일만 바뀜 → 종료 코드" "$rc" 0; t "TC#103 범위 안 → 검증 명령 미실행" "$(ran)" no; t "TC#103 범위 안 → check 통과" "$(c)" 0
-case "$o" in *건너뜀*"$b"*docs/x.md*) ;; *) echo "FAIL TC#103 건너뛴 사실·기준 트리·바뀐 파일을 출력하지 않음: $o"; fail=1 ;; esac
+case "$o" in *건너뜀*"$b"*docs/x.md*) ;; *) echo "FAIL TC#103 건너뛴 사실·기준 트리·바뀐 파일을 출력하지 않음: $o"; failed ;; esac
 cp docs/specification.md "$r.spec"; printf '## 7. t
 | TC | 대상 |
 | --- | --- |
@@ -86,4 +87,23 @@ git add -A; git -c core.hooksPath=/dev/null commit -qm s || { echo "FAIL 워크�
 git worktree add -q "$r.wt" -b w
 (cd "$r.wt" && echo d5 > docs/v.md && sh .claude/hooks/verify.sh >/dev/null 2>&1)
 t "TC#104 전체 통과 기록이 없는 새 워크트리 → 실행" "$(ran)" yes
+
+# TC#149 검증 시간: 직전보다 1.5배를 넘고 30초 이상 늘면 경고한다
+vt() { sh "$W/.claude/hooks/verify-time.sh" "$1" "$2" 2>&1 | grep -c '검증 시간 증가'; }
+t "TC#149 100→151 경고" "$(vt 100 151)" 1
+t "TC#149 100→150 경고 없음(1.5배 이하)" "$(vt 100 150)" 0
+t "TC#149 10→40 경고" "$(vt 10 40)" 1
+t "TC#149 10→39 경고 없음(30초 미만)" "$(vt 10 39)" 0
+t "TC#149 직전 없음" "$(vt '' 500)" 0
+t "TC#149 직전 숫자 아님" "$(vt abc 500)" 0
+t "TC#149 이번 숫자 아님" "$(vt 10 x)" 0
+# TC#149 전체 통과 뒤 공통 git 디렉터리에 시간을 남기고, 건너뛰기는 남기지 않는다
+secs=$(git rev-parse --path-format=absolute --git-common-dir)/add-verify-secs
+rm -f "$secs"; echo e1 >> a.txt; mk true; v >/dev/null
+grep -qE '^[0-9]+$' "$secs" 2>/dev/null || { echo "FAIL TC#149 전체 통과 뒤 시간 기록 없음"; failed; }
+echo 999999 > "$secs"; echo d9 > docs/t9.md; v >/dev/null
+t "TC#149 건너뛰기는 기록하지 않음" "$(cat "$secs")" 999999
+echo e2 >> a.txt; o=$(sh .claude/hooks/verify.sh 2>&1)
+case "$o" in *"검증 시간"*) ;; *) echo "FAIL TC#149 검증 시간을 출력하지 않음: $o"; failed ;; esac
+grep -qx 999999 "$secs" && { echo "FAIL TC#149 통과 뒤 기록이 갱신되지 않음"; failed; }
 [ $fail -eq 0 ] && echo PASS || exit 1

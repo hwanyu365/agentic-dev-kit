@@ -2,7 +2,9 @@
 # 경계 조건을 고치거나 더하면 이 목록도 고친다 → tests/mutation.sh 가 적용되지 않은 행과 살아남은 행을 실패시킨다.
 # 넣지 않은 조건: 지워도 바로 뒤 검사가 같은 종료 코드로 막아 동작이 같다 → 살아남는 것이 결함이 아니다.
 #   verify.sh 의 작업 트리 해시 실패(빈 해시는 기록과 달라 막힘)·건너뛰기 판정의 기록·트리 읽기 실패(빈 값은 diff 오류로 건너뛰지 않음), hooks-path.sh 의 pre-commit 없음(chmod 실패로 막힘),
-#   merge-gate.sh 의 PR 조회 실패(빈 head 는 --match-head-commit 검사에서 막힘)·코멘트 조회 실패(빈 결과는 요약 없음으로 막힘)·Dependabot 커밋 조회 실패(빈 결과는 ok 가 아니어서 막힘)
+#   merge-gate.sh 의 PR 조회 실패(빈 head 는 --match-head-commit 검사에서 막힘)·코멘트 조회 실패(빈 결과는 요약 없음으로 막힘)·Dependabot 커밋 조회 실패(빈 결과는 ok 가 아니어서 막힘),
+#   mutation-needed.sh 의 빈 변경 검사(빈 목록의 빈 줄이 무관하지 않은 경로로 세져 같은 종료 코드 0),
+#   test.yml 집계의 reuse 성공 검사(reuse 결과도 R 에 들어 있어 루프가 같은 입력을 막음)
 plugins/adk/template/.githooks/pre-commit	[ -s "$r" ] ||	:	tests/pre-commit.test.sh
 plugins/adk/template/.githooks/pre-commit	[ "$rc" -le 1 ] ||	:	tests/pre-commit.test.sh
 plugins/adk/template/.github/workflows/ci.yml	[ "$rc" -le 1 ] ||	          :	tests/pre-commit.test.sh
@@ -22,9 +24,9 @@ plugins/adk/template/.claude/hooks/hooks-path.sh	[ "$hp" = .githooks ] && [ -x .
 plugins/adk/template/.claude/hooks/hooks-path.sh	[ -z "$own" ] ||	:	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/hooks-path.sh	    exit 2 ;;	    ;;	tests/pre-commit.test.sh
 plugins/adk/template/.claude/hooks/hooks-path.sh	[ -x .githooks/pre-commit ] || chmod	:	tests/pre-commit.test.sh
-plugins/adk/template/.claude/hooks/hook-lib.sh	segs=$(printf '%s' "$input" | LC_ALL=C awk -v needle	  segs=$(printf '%s' "$input" | LC_ALL=C awk -v needle="$1" -f "$here/segments.awk")	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/hook-lib.sh	segs=$(LC_ALL=C awk -v needle	  segs=$(LC_ALL=C awk -v needle="$1" -f "$here/segments.awk")	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/hook-lib.sh	[ "$e" = "명령을 읽지 못함" ] && deny	:	tests/merge-gate.test.sh
-plugins/adk/template/.claude/hooks/hook-lib.sh	grep -qx H && deny "$e"	  :	tests/merge-gate.test.sh
+plugins/adk/template/.claude/hooks/hook-lib.sh	in *"${nl}H$nl"*) deny "$e"	  :	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/segments.awk	if (needle != "" && index(s, needle)) print "H"	  x = 0	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/segments.awk	gsub("[\n\r" US "]", "", cwd)	  x = 0	tests/merge-gate.test.sh
 plugins/adk/template/.claude/hooks/merge-gate.sh	case "${1-} ${2-}" in *'$'*	:	tests/merge-gate.test.sh
@@ -201,3 +203,13 @@ plugins/adk/hooks/auto-continue.sh	if (ty == "subagent" || ty == "workflow")	  r
 plugins/adk/hooks/auto-prompt.sh	grep -qE '^ */adk:auto +시작 *$'	if echo "$prompt" | grep -qE '/adk:auto +시작'; then	tests/auto-continue.test.sh
 plugins/adk/hooks/auto-prompt.sh	if (d == 1 && key == want)	        if (key == want) { print v; exit }	tests/auto-continue.test.sh
 plugins/adk/template/.claude/settings.json	"Edit(//**/.adk/auto-owner)"	      "Read(.env.none)"	tests/auto-continue.test.sh
+plugins/adk/template/.github/ci-reuse.sh	[ "${GITHUB_EVENT_NAME-}" = push ] || out true	:	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	[ "$t" = "$tree" ] || continue	:	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	[ "$v" = ok ] || continue	:	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	'$1 != "" && $2 != "" { print $2 }'	heads=$(printf '%s\n' "$pulls" | awk -F'\t' '$2 != "" { print $2 }')	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	'$1 == "github-actions" { n++;	  v=$(printf '%s\n' "$runs" | awk -F'\t' '{ n++; if ($2 != "success") bad = 1 } END { print (n > 0 && !bad) ? "ok" : "no" }')	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	if ($2 != "success") bad = 1 }	  v=$(printf '%s\n' "$runs" | awk -F'\t' '$1 == "github-actions" { n++ } END { print (n > 0 && !bad) ? "ok" : "no" }')	tests/ci-reuse.test.sh
+plugins/adk/template/.github/ci-reuse.sh	print (n > 0 && !bad)	  v=$(printf '%s\n' "$runs" | awk -F'\t' '$1 == "github-actions" { n++; if ($2 != "success") bad = 1 } END { print (!bad) ? "ok" : "no" }')	tests/ci-reuse.test.sh
+tests/mutation-needed.sh	[ "$rc" -eq 1 ] || exit 0	:	tests/mutation.test.sh
+plugins/adk/template/.claude/hooks/commit-gate.sh	[ "$ev" = " " ] || ev=$(	  :	tests/commit-gate.test.sh
+.github/workflows/test.yml	[ "$EV" = push ] && [ "$RUN" = false ] &&	            [ "$x" = skipped ] && continue	tests/ci-reuse.test.sh

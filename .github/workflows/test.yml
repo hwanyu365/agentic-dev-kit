@@ -9,7 +9,26 @@ permissions:
   contents: read
 
 jobs:
+  # main push 는 PR 에서 통과한 트리면 검사 job 을 다시 돌리지 않는다 → tag 가 재검증을 기다리지 않는다.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.r.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: r
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh plugins/adk/template/.github/ci-reuse.sh test
+
   checks:
+    needs: reuse
+    if: needs.reuse.outputs.run != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,6 +68,8 @@ jobs:
 
   # TC#29 TC#38 템플릿의 셸·awk 는 적용 저장소의 OS 에서 돈다 → 기본 awk 가 다른 세 환경에서 같은 테스트를 돌린다.
   sh:
+    needs: reuse
+    if: needs.reuse.outputs.run != 'false'
     strategy:
       fail-fast: false
       matrix:
@@ -83,20 +104,38 @@ jobs:
       # merge-gate 검사는 코멘트 jq 필터를 실제 gh 로 돌린다 → gh 인증에 읽기 전용 job 토큰을 쓴다.
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: for t in tests/*.test.sh; do echo "== $t"; sh "$t" || exit 1; done
+        run: sh tests/run-all.sh
 
   # TC#28 TC#37 보안 경계 조건을 하나씩 지운 사본에서 테스트가 실패하는지 본다. 실행 권한 조건은 chmod 가 듣는 Linux 에서만 잡힌다.
   mutation:
+    needs: reuse
+    if: needs.reuse.outputs.run != 'false'
+    # 행을 러너 넷이 나눠 돈다 (MUTATION_SHARD)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: sh tests/mutation.sh . tests/mutations.tsv
+          BASE: ${{ github.base_ref }}
+          MUTATION_SHARD: ${{ matrix.shard }}/4
+        run: |
+          if [ -n "$BASE" ]; then
+            rc=0; sh tests/mutation-needed.sh "origin/$BASE" || rc=$?
+            [ "$rc" -ne 1 ] || { echo "::notice::mutation 과 무관한 경로만 바뀜 → 건너뜀"; exit 0; }
+          fi
+          sh tests/mutation.sh . tests/mutations.tsv
 
   # version 을 올린 변경만 Claude Code 를 띄워 렌더한 틀을 확인한다 (tests/runtime.sh). 시험 저장소를 함께 쓰므로 한 번에 하나만 돈다.
   runtime:
+    needs: reuse
+    if: needs.reuse.outputs.run != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:
@@ -118,18 +157,26 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: sh tests/runtime.sh "$BASE"
 
-  # 필수 check 는 이 job 하나다 → 하위 job 이 늘어도 저장소 규칙을 바꾸지 않는다. 실패·취소·건너뜀은 모두 실패로 본다.
+  # 필수 check 는 이 job 하나다 → 하위 job 이 늘어도 저장소 규칙을 바꾸지 않는다. 실패·취소는 실패로 보고, 건너뜀은 push 의 재사용 판정일 때만 받는다.
   test:
     if: always()
-    needs: [checks, sh, mutation, runtime]
+    needs: [reuse, checks, sh, mutation, runtime]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           R: ${{ join(needs.*.result, ' ') }}
+          REUSE: ${{ needs.reuse.result }}
+          RUN: ${{ needs.reuse.outputs.run }}
+          EV: ${{ github.event_name }}
         run: |
-          echo "$R"
-          for x in $R; do [ "$x" = success ] || { echo "::error::하위 job 결과 $x"; exit 1; }; done
+          echo "$EV reuse=$REUSE run=$RUN $R"
+          [ "$REUSE" = success ] || { echo "::error::재사용 판정 job 결과 $REUSE"; exit 1; }
+          for x in $R; do
+            [ "$x" = success ] && continue
+            [ "$EV" = push ] && [ "$RUN" = false ] && [ "$x" = skipped ] && continue
+            echo "::error::하위 job 결과 $x"; exit 1
+          done
 
   # 사용자 쪽 plugin update 는 version 으로 갱신을 판단하므로, 그 version 이 처음 main 에 들어온 커밋에 태그를 남긴다.
   tag:
