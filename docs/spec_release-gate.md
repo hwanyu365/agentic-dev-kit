@@ -147,9 +147,9 @@ flowchart TB
 | TC#77 | FR#5 | 격리 확인 워크플로 생성이 렌더한 prompt 에서 이전 라운드 `gh pr view` 명령을 뽑아 scrub 변형에, `--comments` 형태를 대조군에 넣음. 명령을 뽑지 못하면 실패 | `tests/probe.test.sh` |
 | TC#7 | FR#6 | `CLAUDE.md` 검증 절에 원칙·version 기준 존재 | (수동) |
 | TC#8 | NFR#2 | 하위 job 하나라도 실패·취소면 `test` 실패 | (수동) 하위 job 이 실패한 PR run 에서 `test` 실패 관측 |
-| TC#79 | FR#8 | PR run 의 `checks` 로그에 Guard secrets step 이 돌고 통과 | (수동) CI 로그 확인. 맞는 파일이 없는 트리의 통과는 검출 경로를 보이지 않는다 → 검출은 템플릿과 같은 코드임으로 갈음 |
+| TC#79 | FR#8 | PR run 의 `checks` 로그에 Guard secrets step 이 돌고 통과 | (수동) CI 로그 확인. 맞는 파일이 없는 트리의 통과는 검출 경로를 보이지 않는다 → 검출은 TC#134 가 같은 run 을 실행해 확인 |
 | TC#133 | FR#9 | 렌더 저장소에서 해석되지 않는 줄을 더한 정규식 → 비밀 파일 없는 커밋도 막힘, 줄을 지우면 통과 | `tests/pre-commit.test.sh` |
-| TC#134 | FR#8 | 템플릿 `ci.yml` 의 `Guard secrets` run 을 꺼내 시험 저장소에서 실행: 해석되지 않는 줄 → 실패, 비밀 파일 추적 → 실패, 맞는 파일 없음 → 통과 | `tests/pre-commit.test.sh` |
+| TC#134 | FR#8 | 템플릿 `ci.yml` 과 adk `test.yml` 의 `Guard secrets` run 을 각각 꺼내 시험 저장소에서 실행: 해석되지 않는 줄 → 실패, 비밀 파일 추적 → 실패, 맞는 파일 없음 → 통과 | `tests/pre-commit.test.sh` |
 | TC#136 | FR#10 | `/adk:verify` 의 목록 확인 명령을 꺼내 시험 저장소에서 실행: 해석되지 않는 줄 → 종료 코드 2 이상, 정상 목록 → 1 이하 | `tests/pre-commit.test.sh` |
 | TC#78 | FR#7 | PR run 의 `checks` 로그에 `-b origin/main` 으로 돈 Spec trace 출력이 있고 E 0, merge 뒤 main push run 은 `-b HEAD^` 로 돌고 E 0 | (수동) CI 로그 확인. check 의 pass 만 보면 공허하다 |
 | TC#9 | NFR#3 NFR#4 | version 불변 PR 에서 Claude 실행 0, adk 로그에 시험 출력 전문 없음 | (수동) CI 로그 확인 |
@@ -162,5 +162,6 @@ flowchart TB
 - GH-68: `checks` 에 비밀 파일 가드
 - GH-70: 런타임 관문에 리뷰 job 의 허용 목록 확인
 - GH-106: 비밀 파일 가드가 정규식 오류를 실패로 읽음
+- GH-108: adk `test.yml` 비밀 파일 가드도 정규식 오류를 실패로 읽음
 - GH-114: `/adk:verify` 비밀 파일 확인도 정규식 오류에서 멈춤
 - GH-121: mutation 행 병렬 실행

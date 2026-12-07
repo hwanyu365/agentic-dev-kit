@@ -79,11 +79,15 @@ for j in yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["jobs"].values():
   (cd "$r/ci" && bash -e -c "$run" >/dev/null 2>&1); echo $?
 }
 mkdir -p "$r/ci/.github" && cp "$r/sf" "$r/ci/.github/secret-files.regex" && echo a > "$r/ci/a.txt" && git -C "$r/ci" init -q && git -C "$r/ci" add -A || { echo "FAIL TC#134 준비"; exit 1; }
-t "TC#134 맞는 파일 없음 → 통과" "$(guard "$W/.github/workflows/ci.yml")" 0
-printf 'a(\n' >> "$r/ci/.github/secret-files.regex"
-t "TC#134 해석되지 않는 정규식 줄 → 실패" "$(guard "$W/.github/workflows/ci.yml")" 1
-cp "$r/sf" "$r/ci/.github/secret-files.regex"; : > "$r/ci/.env"; git -C "$r/ci" add -f .env
-t "TC#134 추적된 비밀 파일 → 실패" "$(guard "$W/.github/workflows/ci.yml")" 1
+for wf in "$W/.github/workflows/ci.yml" "$W/../../../.github/workflows/test.yml"; do
+  n=${wf##*/}
+  cp "$r/sf" "$r/ci/.github/secret-files.regex"; git -C "$r/ci" rm -q --cached --ignore-unmatch .env; rm -f "$r/ci/.env"
+  t "TC#134 $n 맞는 파일 없음 → 통과" "$(guard "$wf")" 0
+  printf 'a(\n' >> "$r/ci/.github/secret-files.regex"
+  t "TC#134 $n 해석되지 않는 정규식 줄 → 실패" "$(guard "$wf")" 1
+  cp "$r/sf" "$r/ci/.github/secret-files.regex"; : > "$r/ci/.env"; git -C "$r/ci" add -f .env
+  t "TC#134 $n 추적된 비밀 파일 → 실패" "$(guard "$wf")" 1
+done
 
 # TC#136 /adk:verify 의 목록 확인 명령도 정규식 오류를 종료 코드로 드러낸다
 vc=$(awk -F'`' '/secret-files\.regex <\/dev\/null/ { print $2; exit }' "$W/../skills/verify/SKILL.md")
