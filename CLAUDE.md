@@ -39,7 +39,7 @@ agent 가 SDD + TDD 로 개발하게 하는 프로젝트 틀(`plugins/adk/templa
 - **비밀값은 커밋하지 않는다.** 값은 로컬 파일(`.gitignore` 대상) 또는 환경변수·CI Secrets 로만 주입한다.
   - 비밀값이 없어도 빌드·테스트는 통과해야 한다 → CI 와 fork PR 이 secret 없이 돈다.
 - **검증 명령은 하나다.** 로컬과 CI 가 같은 명령을 실행해, 로컬 통과가 CI 통과를 뜻하게 한다.
-  - 예외는 로컬 `verify.sh` 의 건너뛰기 하나다 → 마지막 전체 통과 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌면 검증 명령을 건너뛴다. CI 는 PR 에서 항상 전체를 돌린다 → 범위에 검증 명령이 읽는 경로가 들어가면 로컬 통과가 CI 통과를 뜻하지 않는다.
+  - 예외는 로컬 `verify.sh` 의 건너뛰기 하나다 → 마지막 전체 통과와 같은 트리이거나 그 뒤 `.github/verify-skip-paths` 범위 안 파일만 바뀌면 검증 명령을 건너뛴다. CI 는 PR 에서 항상 전체를 돌린다 → 범위에 검증 명령이 읽는 경로가 들어가거나, 트리 밖(의존성·도구)이 바뀌었는데 `--full` 없이 건너뛰면 로컬 통과가 CI 통과를 뜻하지 않는다.
   - 같은 트리를 이미 통과한 개발 브랜치 push·태그는 그 결과를 쓴다 (adk 는 `test.yml` `reuse` job 이 템플릿 원본 `plugins/adk/template/.github/ci-reuse.sh` 를 부른다) → 같은 트리를 다시 검증해도 결과는 같고 merge·배포만 늦어진다. 판정하지 못하면 전체를 돈다.
 - **실제 보안 경계(권한 규칙·인증 검사)는 조건마다 테스트를 두고, 조건을 하나씩 지워 테스트가 실패하는지(mutation) 확인한다.** 결과는 PR 본문에 남긴다.
 - **무언가를 막는 장치(hook·검사 스크립트·권한 규칙)는 허용 목록으로 만든다.** 거부 목록은 생각하지 못한 변형이 통과한다.
@@ -212,7 +212,7 @@ main 에 merge 된 version 이 곧 배포다. 적용 저장소는 adk 의 검증
   - draft 는 팀원에게 보일 준비가 안 된 상태(리뷰 또는 CI 미통과)다 → CI·리뷰를 통과하면 ready 로 바꾼다. ready 뒤 head 가 바뀌어도 draft 로 되돌리지 않는다.
 - 리뷰: `github`
   - `github`: 로컬 리뷰 없이 push 한다 → PR 마다 `claude-review.yml` 이 리뷰한다.
-    - 워크플로 파일을 바꾸는 PR 은 리뷰 action 이 실행을 건너뛴다 → 로컬 `adk:reviewer` 로 리뷰하고 요약을 PR 코멘트로 남긴다. merge 게이트는 Claude App 이 쓴 요약만 인정하므로 그 PR 은 저장소 소유자가 merge 한다.
+    - 워크플로 파일을 바꾸는 PR 은 리뷰 action 이 실행을 건너뛴다 → `/adk:ship` 1-1 처럼 통과 기록을 넘겨 로컬 `adk:reviewer` 로 리뷰하고 요약을 PR 코멘트로 남긴다. merge 게이트는 Claude App 이 쓴 요약만 인정하므로 그 PR 은 저장소 소유자가 merge 한다.
   - 항목마다 처리 결과를 "리뷰 대응" 코멘트로 남긴다 (`/adk:ship` 3-2) → 다음 라운드 리뷰가 이전 항목의 상태를 이어받는다.
   - 조사로 확인한 미해결 Blocking·Should Fix 가 있으면 반영 후 재리뷰(2라운드까지), Nits 만 남으면 반영하지 않고 merge 가능으로 판정한다 (`/adk:ship` 3-4). 반영·merge 를 언제 하는지는 자율 범위를 따른다.
   - 팀원 리뷰는 `/adk:watch` 가 반영 후 amend·push → 지적 스레드마다 답글·resolve 와 "리뷰 대응" 코멘트 → 재리뷰 요청 순서로 처리하고, 현재 head 의 승인을 확인한 뒤 merge 한다 (`/adk:ship` 3-5).

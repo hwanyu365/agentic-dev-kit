@@ -92,11 +92,12 @@
   ```
 
   - 기록이 없거나(새 워크트리 포함) 트리를 구하지 못하면 전체를 돈다 (NFR#1)
+  - `--full`·`--check` 밖의 인자는 종료 코드 2 로 거부한다 → 오타 인자가 건너뛰기로 통과하지 않는다
   - 전체 실행이 실패하면 기록을 지운다 → 실패한 `--full` 뒤 같은 트리가 건너뛰기로 통과하지 않는다
   - 의존성·도구를 바꿨지만 트리가 같은 경우는 `--full` 로 다시 돈다
 - `FR#10` [요구사항] 로컬 리뷰·스펙 대조 agent 는 검증 명령과 테스트를 실행하지 않는다.
   - 읽기 전용 hook 허용 목록에서 `sh tests/*.test.sh`·`sh .claude/hooks/verify.sh` 를 뺀다 → 두 agent 의 모든 `sh` 실행을 막는다
-  - 검증 결과는 부르는 쪽이 작업 메시지에 넣는다: `verify.sh --check` 로 확인한 "리뷰할 HEAD 트리 = 마지막 통과 트리" 여부
+  - 검증 결과는 부르는 쪽이 작업 메시지에 넣는다: `verify.sh --check` 로 확인한 "리뷰할 HEAD 트리 = 마지막 통과 트리" 여부. Dependabot PR 리뷰(`/adk:deps` 3)는 그 PR 의 CI 결과
   - 실행해야 확인할 수 있는 의심은 (추정)과 실패 시나리오로 남긴다 → 작성 세션이 테스트로 확인한다
 - `FR#11` [요구사항] 로컬 리뷰·스펙 대조가 도는 동안 세션은 그 워크트리를 바꾸지 않는다 → agent 가 읽는 파일과 리뷰할 HEAD 가 어긋나지 않는다. 고칠 것은 agent 가 끝난 뒤 반영한다.
 - `NFR#1` [요구사항] 건너뛰기는 모두 fail-closed 다. 판정 입력을 얻지 못하면 건너뛰지 않는다.
@@ -141,9 +142,9 @@ flowchart TB
 | TC#146 | FR#4 | `MUTATION_SHARD` 0/2·1/2 의 행 합집합이 전체이고 겹치지 않음, 형식 오류(`2/2`·`x`·`1`·`0/0`·`-1/2`) → 종료 코드 2. 테스트에 `ADK_FAIL_FAST=1` 이 전달되고 `MUTATION_SHARD` 는 전달되지 않음 | `tests/mutation.test.sh` |
 | TC#147 | FR#4 | `tests/mutations.tsv` 가 가리키는 테스트 파일마다 `ADK_FAIL_FAST` 가 있으면 첫 실패에서 끝남: 실패 기록 지점이 모두 fail-fast 함수를 거침 | `tests/mutation.test.sh` |
 | TC#148 | FR#5 NFR#1 | `run-all.sh`: 모두 통과 → 0, 하나 실패 → 1 과 그 파일 이름, 파일 없음 → 실패, 출력이 파일별로 묶임, 작업자 3이면 세 파일이 동시에 실행 중인 시점이 있음(실행 시간이 아니라 실행 중 표지로 판정) | `tests/run-all.test.sh` |
-| TC#153 | FR#9 NFR#1 NFR#2 | 렌더 저장소: 전체 통과 뒤 바뀐 것 없이 `verify.sh` → 검증 명령 미실행·같은 트리 출력·`--check` 통과. `--full` → 검증 명령 실행. `--full` 실패 뒤 같은 트리 → 실행. 미추적 파일 하나 추가 → 실행. 기록 없음 → 실행 | `tests/verify.test.sh` |
+| TC#153 | FR#9 NFR#1 NFR#2 | 렌더 저장소: 전체 통과 뒤 바뀐 것 없이 `verify.sh` → 검증 명령 미실행·같은 트리 출력·`--check` 통과. `--full` → 검증 명령 실행. 알 수 없는 인자 → 2, 미실행. `--full` 실패 뒤 같은 트리 → 실행. 미추적 파일 하나 추가 → 실행. 기록 없음 → 실행 | `tests/verify.test.sh` |
 | TC#154 | FR#10 | 읽기 전용 hook: `adk:reviewer`·`adk:spec-verifier` 의 `sh tests/x.test.sh`·`sh .claude/hooks/verify.sh`·`sh .claude/hooks/verify.sh --check` → 막힘. `adk:reviewer`·`adk:spec-verifier` 정의, `review.md` 에 테스트·검증 실행 허용 문구 없음, 통과 기록을 받는다는 문구 있음 | `tests/readonly-agent.test.sh`, `tests/review-prompt.test.sh` |
-| TC#155 | FR#10 FR#11 | `/adk:ship` 1-1·`/adk:verify` 2 가 작업 메시지에 통과 기록 확인 결과를 넣고, agent 가 도는 동안 워크트리를 바꾸지 않는다는 문구 존재 | `tests/review-prompt.test.sh` |
+| TC#155 | FR#10 FR#11 | `/adk:ship` 1-1·`/adk:verify` 2·`/adk:deps` 3(CI 결과) 이 작업 메시지에 통과 기록을 넣는다는 문구, `/adk:ship` 1-1·`/adk:verify` 2 에 agent 가 도는 동안 워크트리를 바꾸지 않는다는 문구 존재 | `tests/review-prompt.test.sh` |
 | TC#149 | FR#6 | `verify-time.sh`: 100→151·10→40 경고, 100→150(1.5배 이하)·10→39(30초 미만)·직전 없음·숫자 아님 → 경고 없음. 렌더 저장소 `verify.sh` 전체 통과 뒤 공통 git 디렉터리에 시간 기록, 건너뛰기는 기록하지 않음 | `tests/verify.test.sh` |
 | TC#152 | FR#8 | PATH 에 awk 기록 wrapper 만 둔 환경: 커밋·merge 게이트가 `ls -la`·`git status`·`gh pr view 12`·`echo merge` 에서 종료 코드 0, awk 호출 1회. `git commit -n`·`gh pr merge 12 --admin` 은 여전히 종료 코드 2 | `tests/hook-cost.test.sh` |
 | TC#150 | FR#7 | 템플릿·adk `CLAUDE.md` 원칙 문구, adk 배포 절의 version 규칙, `/adk:verify`·`/adk:tdd` 의 시간 규칙 존재 | (수동) 대조 |

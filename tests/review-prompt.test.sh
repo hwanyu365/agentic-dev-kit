@@ -35,4 +35,5 @@ for x in "plugins/adk/skills/ship/review.md:로컬 리뷰" "plugins/adk/skills/v
   case $b in *'워크트리를 바꾸지 않는다'*) ;; *) echo "FAIL $f '$h' 에 워크트리 고정 문구 없음"; failed ;; esac
 done
 sec plugins/adk/skills/ship/SKILL.md "1-1." | grep -qF '워크트리를 바꾸지 않는다' || { echo "FAIL ship 1-1 에 워크트리 고정 문구 없음"; failed; }
+sec plugins/adk/skills/deps/SKILL.md "3. 리뷰" | grep -qF '통과 기록' || { echo "FAIL deps 3 에 통과 기록 전달 없음"; failed; }
 [ $fail -eq 0 ] && echo PASS || exit 1

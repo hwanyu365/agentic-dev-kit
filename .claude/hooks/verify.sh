@@ -20,6 +20,8 @@ if [ "${1-}" = --check ]; then
   echo "검증 통과 뒤 작업 트리가 바뀌었거나 검증을 돌리지 않음 → 커밋 차단. sh .claude/hooks/verify.sh 를 다시 실행한다" >&2
   exit 2
 fi
+# 오타 인자가 같은 트리 건너뛰기로 조용히 통과하지 않게 한다.
+case ${1-} in ''|--full) ;; *) echo "알 수 없는 인자: $1 (사용: verify.sh [--full | --check])" >&2; exit 2 ;; esac
 
 # 커밋 직전 검사는 git 의 pre-commit 이 한다 → hook 경로가 맞지 않으면 검증을 통과로 기록하지 않는다.
 sh .claude/hooks/hooks-path.sh || exit 2

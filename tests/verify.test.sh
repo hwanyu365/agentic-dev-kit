@@ -66,9 +66,12 @@ t "TC#104 범위 파일의 # 줄과 같은 이름의 파일은 범위 밖 → �
 o=$(sh .claude/hooks/verify.sh 2>&1); rc=$?
 t "TC#153 같은 트리 → 종료 코드" "$rc" 0; t "TC#153 같은 트리 → 검증 명령 미실행" "$(ran)" no; t "TC#153 같은 트리 → check 통과" "$(c)" 0
 case "$o" in *"같은 트리"*--full*) ;; *) echo "FAIL TC#153 같은 트리·--full 안내를 출력하지 않음: $o"; failed ;; esac
+t "TC#153 알 수 없는 인자 → 종료 코드 2" "$(sh .claude/hooks/verify.sh --ful >/dev/null 2>&1; echo $?)" 2; t "TC#153 알 수 없는 인자 → 검증 명령 미실행" "$(ran)" no
 sh .claude/hooks/verify.sh --full >/dev/null 2>&1
-t "TC#153 --full → 실행" "$(ran)" yes; t "TC#153 --full 뒤 check 통과" "$(c)" 0
-t "TC#153 --full 실패 → 검증 명령의 종료 코드" "$(FAILCMD=1 sh .claude/hooks/verify.sh --full >/dev/null 2>&1; echo $?)" 1; ran >/dev/null; v >/dev/null
+t "TC#104 TC#153 변경 0건이어도 --full → 실행" "$(ran)" yes; t "TC#153 --full 뒤 check 통과" "$(c)" 0
+t "TC#153 --full 실패 → 검증 명령의 종료 코드" "$(FAILCMD=1 sh .claude/hooks/verify.sh --full >/dev/null 2>&1; echo $?)" 1; ran >/dev/null
+[ -e "$full" ] && { echo "FAIL TC#106 검증 명령 실패 뒤 전체 통과 기록이 남음"; failed; }
+v >/dev/null
 t "TC#153 전체 실행 실패 뒤 같은 트리 → 실행" "$(ran)" yes
 echo u > u.txt; v >/dev/null
 t "TC#153 미추적 파일 하나 추가 → 실행" "$(ran)" yes
