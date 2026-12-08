@@ -53,7 +53,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
 
 - 소유자가 허용 규칙을 승인하지 않아 시작을 그만두면 main 클론 `.adk/auto` 에 `end=cancel` 한 줄만 쓰고 끝낸다 → Stop hook 이 `.adk/auto-owner` 를 지운다.
 - 라벨 `auto-run`·`auto`·`needs-owner`·`deferred` 가 없으면 만든다.
-- 실행 기록 이슈를 만든다: 제목 `완전 자동화 실행 {YYYY-MM-DD}`, 라벨 `auto-run`, 본문에 시작 시각·자율 범위·더한 규칙·종료 조건(검토 후 진행할 항목 없음 또는 소유자 종료 지시).
+- 실행 기록 이슈를 만든다: 제목 `완전 자동화 실행 {YYYY-MM-DD}`, 라벨 `auto-run`, 본문에 시작 시각·자율 범위·더한 규칙·종료 조건(처리할 열린 이슈가 없고 근거를 남긴 검토 후 진행할 항목 없음, 또는 소유자 종료 지시).
 - main 클론 `.adk/auto` 를 쓴다. 한 줄에 `키=값` 하나다.
 
   ```

@@ -95,5 +95,6 @@
 - `/adk:handoff` 를 갱신한다.
 - `.adk/auto` 에 적힌 규칙만 main 클론 `.claude/settings.local.json` 에서 지운다.
 - 마지막으로 `.adk/auto` 에 종료 사유 한 줄을 더한다: 소유자 지시면 `end=owner`, 검토 후 진행할 항목이 없으면 `end=no-items`.
+  - `end=no-items` 는 Stop hook 이 열린 이슈를 조회해 `needs-owner`·`auto-run`·`deferred` 라벨이 없는 이슈가 남았으면 지우고 이어 가게 한다.
   - `.adk/auto` 를 지우지 않는다 → Stop hook 은 `end=` 를 보고 `.adk/auto-owner` 를 지운 뒤 종료를 허용한다. 상태 파일만 사라지면 종료가 아니라 이어 가기 대상이다.
 - 권한 모드를 원래대로 돌리라고 안내하고 결론부터 보고한다.

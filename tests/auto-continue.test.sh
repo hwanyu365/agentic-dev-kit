@@ -18,6 +18,9 @@ plain=$tmp/plain
 git init -q "$plain" && printf '# p\n' > "$plain/CLAUDE.md"
 on() { mkdir -p "$1/.adk" && printf 'done=2\nissue=7\n' > "$1/.adk/auto" && printf 'started=x\n' > "$1/.adk/auto-owner"; }
 on "$adk"; on "$plain"
+# hook 이 부르는 gh 를 바꾼다: GH_OUT 을 그대로 내고 GH_RC 로 끝난다. 기본은 열린 이슈 없음.
+mkdir "$tmp/bin" && printf '#!/bin/sh\n[ "${GH_RC:-0}" = 0 ] || exit "$GH_RC"\nprintf "%%b" "${GH_OUT-}"\n' > "$tmp/bin/gh" && chmod +x "$tmp/bin/gh" || exit 1
+PATH=$tmp/bin:$PATH; GH_OUT=''; GH_RC=0; export PATH GH_OUT GH_RC
 
 j() { printf '{"session_id":"s","hook_event_name":"Stop","stop_hook_active":%s,"permission_mode":"%s"%s}' "$1" "$2" "$3"; }
 run() { (cd "$1" && printf '%s' "$2" | sh "$h"); }
@@ -125,6 +128,38 @@ run "$adk" "$(j false dontAsk '')" >/dev/null; run "$adk" "$(j false auto '')" >
 printf 'done=2\nissue=7\nend=no-items\n' > "$adk/.adk/auto"
 silent TC#126 "end= 기록" "$adk" "$(j false dontAsk '')"
 [ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#126 end= 뒤 .adk/auto-owner 가 남음"; failed; }
+on "$adk"
+
+endno() { printf 'done=2\nissue=7\nend=%s\n' "$1" > "$adk/.adk/auto"; printf 'started=x\nrunning=1\n' > "$adk/.adk/auto-owner"; }
+GH_OUT='3\tneeds-owner\n4\tauto-run,x\n5\tbug,deferred\n'
+endno no-items
+silent TC#158 "제외 라벨 이슈만 남음" "$adk" "$(j false dontAsk '')"
+[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#158 제외 라벨 이슈만 남았는데 .adk/auto-owner 가 남음"; failed; }
+GH_OUT='3\tneeds-owner\n8\t\n9\tbug\n'
+for m in dontAsk auto; do
+  endno no-items
+  out=$(run "$adk" "$(j false $m '')")
+  case "$out" in *'"decision"'*'"block"'*'#8 #9'*) ;; *) echo "FAIL TC#158 $m: 처리할 이슈가 남았는데 block·번호 없음: $out"; failed ;; esac
+  W=x python3 -c 'import json,sys; json.loads(sys.stdin.buffer.read().decode("utf-8"))' 2>/dev/null <<EOF || { echo "FAIL TC#158 $m: JSON 아님: $out"; failed; }
+$out
+EOF
+  grep -q '^end=' "$adk/.adk/auto" && { echo "FAIL TC#158 $m: end=no-items 가 남음"; failed; }
+  grep -q '^done=2$' "$adk/.adk/auto" || { echo "FAIL TC#158 $m: 다른 상태 줄이 사라짐"; failed; }
+  [ -f "$adk/.adk/auto-owner" ] || { echo "FAIL TC#158 $m: block 했는데 .adk/auto-owner 를 지움"; failed; }
+done
+endno owner
+silent TC#158 "소유자 종료" "$adk" "$(j false dontAsk '')"
+[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#158 end=owner 인데 .adk/auto-owner 가 남음"; failed; }
+endno no-items
+out=$(run "$adk" "$(j false default '')")
+case "$out" in *'"decision"'*) echo "FAIL TC#158 default 모드인데 block: $out"; failed ;; esac
+[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#158 default 모드 end= 뒤 .adk/auto-owner 가 남음"; failed; }
+GH_RC=1; endno no-items
+out=$(run "$adk" "$(j false dontAsk '')")
+case "$out" in *'"systemMessage"'*) ;; *) echo "FAIL TC#158 조회 실패 안내 없음: $out"; failed ;; esac
+case "$out" in *'"decision"'*) echo "FAIL TC#158 조회 실패인데 block: $out"; failed ;; esac
+[ -e "$adk/.adk/auto-owner" ] && { echo "FAIL TC#158 조회 실패 뒤 .adk/auto-owner 가 남음"; failed; }
+GH_OUT=''; GH_RC=0
 on "$adk"
 
 # UserPromptSubmit

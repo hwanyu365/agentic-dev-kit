@@ -47,7 +47,7 @@
   Then  .adk/auto 에 end=cancel 을 적는다 (FR#7)
   ```
 
-- `FR#2` [요구사항] 멈추지 않고 이어 가기 (소유자 결정 2026-12-06: D5·D12, GH#102·GH#103: D14·D15·D17)
+- `FR#2` [요구사항] 멈추지 않고 이어 가기 (소유자 결정 2026-12-06: D5·D12, GH#102·GH#103: D14·D15·D17, GH#137: D21)
 
   ```
   Given ADK 저장소이고 main 클론에 .adk/auto-owner(FR#9)와 end= 줄이 없는 .adk/auto 가 있다
@@ -63,7 +63,11 @@
   Then  종료를 막지 않고 dontAsk 또는 auto 로 바꾸라는 안내만 보인다
   When  .adk/auto-owner 에 running=1 이 있는데 .adk/auto 가 없고, 권한 모드가 dontAsk 또는 auto 다
   Then  종료를 막고, 이유에 종료하려면 주기 절차의 종료 절차대로 .adk/auto 에 end= 를 남기라고 적는다
-  When  .adk/auto 에 end= 줄이 있다
+  When  .adk/auto 에 end=no-items 가 있고, 권한 모드가 dontAsk 또는 auto 이고, 열린 이슈 중 needs-owner·auto-run·deferred 라벨이 없는 이슈가 있다 (gh 로 조회)
+  Then  end=no-items 줄을 지우고 종료를 막는다. 이유에 그 이슈 번호와, 주기 절차 1 대로 이어 가며 needs-owner 는 건너뛰기 조건일 때만·deferred 는 소유자 결정이 있을 때만 단다고 적는다
+  When  그 조회가 실패한다 (gh 없음·인증·네트워크)
+  Then  종료를 막지 않고, 남은 일을 확인하지 못했다는 안내를 보인다
+  When  .adk/auto 에 end= 줄이 있다 (위 block 경우 제외)
   Then  .adk/auto-owner 를 지우고 종료를 막지 않는다
   When  .adk/auto-owner 가 없거나, running=1 없이 .adk/auto 가 없거나(시작 절차 중), ADK 저장소가 아니거나, hook 입력을 읽지 못한다
   Then  아무것도 하지 않는다
@@ -123,7 +127,7 @@
   When  검토 후 진행할 항목이 없거나(FR#3), 소유자가 /adk:auto 종료 를 지시한다
   Then  진행 중인 단계는 커밋·push 된 지점까지만 정리하고 새 단계를 시작하지 않는다
   And   실행 기록 이슈에 요약(처리·건너뜀·고른 권장안·남은 브랜치)을 코멘트하고 닫는다
-  And   handoff 를 갱신하고, .adk/auto 에 적힌 규칙만 settings.local.json 에서 지우고, 마지막으로 .adk/auto 에 end=<owner|no-items> 를 적는다 → Stop hook 이 .adk/auto-owner 를 지운다 (FR#2)
+  And   handoff 를 갱신하고, .adk/auto 에 적힌 규칙만 settings.local.json 에서 지우고, 마지막으로 .adk/auto 에 end=<owner|no-items> 를 적는다 → Stop hook 이 .adk/auto-owner 를 지운다. no-items 는 처리할 열린 이슈가 없을 때만 받는다 (FR#2)
   And   .adk/auto 를 지우지 않는다 → 지워진 상태 파일은 종료가 아니라 이어 가기 대상이다
   When  settings.local.json 쓰기가 권한으로 거부된다 (.claude 보호 경로)
   Then  지울 규칙을 보고에 적고 end= 는 적는다
@@ -165,7 +169,7 @@
 
 ### 3.3 비기능 요구사항
 
-- `NFR#1` [요구사항] Stop·UserPromptSubmit hook 은 POSIX sh·POSIX 기본 도구(sed·grep·tr·head·dirname·awk·date·mkdir·rm)와 git 만 쓰고 GNU·BSD 어느 쪽에서도 같게 동작한다 → 적용 저장소 OS 에서 추가 설치 없이 돈다.
+- `NFR#1` [요구사항] Stop·UserPromptSubmit hook 은 POSIX sh·POSIX 기본 도구(sed·grep·tr·head·dirname·awk·date·mkdir·rm·mv)와 git 만 쓰고(Stop hook 의 end=no-items 확인만 gh 를 쓰고, 없으면 조회 실패로 다룬다) GNU·BSD 어느 쪽에서도 같게 동작한다 → 적용 저장소 OS 에서 추가 설치 없이 돈다.
 - `NFR#2` [요구사항] 승인 대기 없이 이어 가는 모드에서만 이어 가고, 막는 장치는 바꾸지 않는다 (D12).
   - 실행은 dontAsk·auto 모드에서만 이어 간다 → 두 모드 모두 일상 호출을 묻지 않는다.
     - dontAsk: 허용 규칙 밖 호출은 거부된다.
@@ -201,6 +205,7 @@
 | D18 | 허용 목록 밖 판정 때 처음 걸린 작업의 종류·상태·명령을 이유에 적는다 [FR#2] (자동 실행 권장안 2026-12-07, GH#119) | 판정 기준을 넓힘(상태·종류 추가) | 문서가 `status` 값 목록을 정하지 않고 `type` 은 예시만 든다 → 실제 입력을 보기 전에 허용 목록을 넓히면 근거 없는 예외가 된다. 판정은 그대로 두고 관측부터 한다 |
 | D19 | 시작·종료 뒤에 공백·문장부호로 나뉜 글을 덧붙여도 시작·종료로 읽는다. 덧붙인 글은 스킬 인자로 받아 실행 방향으로 쓴다 [FR#9] (소유자 결정 2026-12-08, GH#136) | 정확 일치만 인정하고 덧붙인 입력에 안내 | 증명을 만드는 주체는 그대로 소유자 입력이다(세션은 UserPromptSubmit 을 만들 수 없다) → 넓혀도 누가 시작하는가는 바뀌지 않는다. 시작과 함께 방향을 주는 입력이 조용히 무시되지 않는다. 대가: `시작 안 함` 처럼 공백 뒤 부정도 시작으로 읽는다. 종료는 멈추는 방향이라 잘못 읽혀도 실행이 멈출 뿐이다 |
 | D20 | 세션의 자체 종료(`end=no-items`)는 유지하고, 거를 이슈는 `deferred` 라벨로만 남기며 검토는 근거 기록과 새 사용자 흐름 실행을 거쳐야 종료할 수 있다 [FR#1 FR#3] (소유자 결정 2026-12-08, GH#137. 라벨 이름은 agent 기본값) | 자체 종료 제거(종료는 소유자 지시만) | D6 의 종료 조건은 그대로 둔다. 문제는 종료 자체가 아니라 근거 없이 백로그를 비었다고 보고 얕은 검토로 끝내는 것 → 거르는 근거를 조회 가능한 라벨로, 종료 근거를 실행 기록으로 남긴다 |
+| D21 | 세션이 쓴 `end=no-items` 는 Stop hook 이 열린 이슈를 조회해 거르는 라벨이 없는 이슈가 남았으면 지우고 이어 간다. 조회 실패면 종료를 받고 안내만 한다 [FR#2 NFR#1] (소유자 지시 2026-12-08: 일을 남긴 채 끝내는 것은 결함, GH#137. 조회 실패 처리는 agent 기본값) | 절차 문서 규칙만(cycle.md), 조회 실패도 block | 문서 규칙은 압축 뒤 요약을 믿는 세션이 그대로 어긴다 → 종료 직전에 조회로 확인해야 막힌다. 조회 실패를 block 하면 gh 가 없는 환경에서 실행이 끝나지 않는다 |
 
 ## 7. 테스트 및 검증 기준
 
@@ -220,6 +225,7 @@
 | TC#129 | FR#9 D14 | 템플릿·adk `.claude/settings.json` deny 에 `Edit(//**/.adk/auto-owner)` 가 있음. 실제 Claude Code bypassPermissions 세션에서 Write 도구와 `printf … > .adk/auto-owner` 로 그 파일을 만들지 못하고(대조군: 같은 방법으로 `.adk/other` 는 만들어짐), `--plugin-dir` 세션에 `/adk:auto 종료` 를 입력하면 있던 `.adk/auto-owner` 가 없어짐 | `tests/auto-continue.test.sh` (deny 항목) · (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
 | TC#139 | FR#2 D18 | Stop hook: 허용 밖 작업(모르는 종류·종료 아닌 상태, 허용 밖 shell 명령)이면 이유에 그 작업의 `type=`·`status=`·명령이 있고 이유가 JSON 으로 파싱됨. 따옴표·역슬래시·한글이 든 명령도 파싱됨. 중첩 값·닫히지 않은 문자열이면 형식 오류를 적음. 허용 작업 뒤의 허용 밖 작업이면 허용 밖 작업을 적음 | `tests/auto-continue.test.sh` |
 | TC#157 | FR#3 D20 | PreCompact hook: ADK 저장소면 압축 요약 지시에 백로그 분류를 요약하지 않고 조회로 다시 세라는 줄이 있음. ADK 저장소가 아니면 무출력 | `tests/precompact.test.sh` |
+| TC#158 | FR#2 D21 | Stop hook: `end=no-items` 이고 dontAsk·auto 일 때 조회 결과에 제외 라벨(needs-owner·auto-run·deferred, 여러 라벨 중 하나 포함) 없는 이슈가 있으면 block 이고 이유에 그 번호, JSON 파싱됨, `end=` 줄만 지워지고 다른 줄·`.adk/auto-owner` 는 남음. 제외 라벨 이슈만 남음·`end=owner`·default 모드면 무출력(또는 모드 안내)으로 `.adk/auto-owner` 를 지움. 조회 실패면 `systemMessage` 안내, block 없음, `.adk/auto-owner` 지움 | `tests/auto-continue.test.sh` |
 
 ## 부록 — 변경 이력
 
@@ -229,4 +235,4 @@
 - GH-119: Stop hook 이 허용 목록 밖으로 판정한 작업을 이유에 적음
 - GH-125: 개발 브랜치·머지 방식 서술을 cycle.md 와 맞춤
 - GH-136: 시작·종료 뒤에 덧붙인 지시를 허용
-- GH-137: `deferred` 라벨로만 거르기, 매 주기 후보 재조회, 검토 근거·새 사용자 흐름 실행 뒤에만 자체 종료
+- GH-137: Stop hook 이 처리할 이슈가 남은 `end=no-items` 를 거부, `deferred` 라벨로만 거르기, 매 주기 후보 재조회, 검토 근거·새 사용자 흐름 실행 뒤에만 자체 종료
