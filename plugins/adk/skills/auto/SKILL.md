@@ -26,6 +26,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
 - 검토 입력을 정한다 → 백로그가 비었을 때 검토가 저장소 밖까지 본다 ([cycle.md](cycle.md) "2. 검토").
   - `source`: 대상 플랫폼·도메인의 매뉴얼·API 문서·업데이트 기록 URL 또는 경로
   - `run`: 대상 SW 를 로컬·시험 환경에서 실행해 기능을 구동하는 명령과 관측 방법(로그 위치 등)
+    - 시험 전용 상태(치트·전부 해금 등)로 실행한다면 그 사실과 깨끗한 상태에서 첫 사용부터 돌리는 방법을 함께 적는다 → 검토가 새 사용자 흐름을 돌린다 ([cycle.md](cycle.md) "2. 검토").
   - CLAUDE.md·README·지난 실행 기록 이슈에서 찾고, 없으면 소유자에게 묻는다. 없다고 하면 비워 둔다.
 - `시작` 뒤에 덧붙인 지시(시작 지점·검토 방향 등)는 소유자 지시로 받아 실행 방향으로 쓰고, 기록 이슈 본문에 남긴다 → 세션 문맥이 압축돼도 다음 주기가 읽는다.
 - 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 개발 브랜치 → `CLAUDE.md` GIT 절, 없으면 `main`)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
@@ -51,7 +52,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   | `WebFetch(domain:<source 의 도메인>)`, `run` 의 명령 | 검토의 외부 자료 읽기·대상 실행 |
 
 - 소유자가 허용 규칙을 승인하지 않아 시작을 그만두면 main 클론 `.adk/auto` 에 `end=cancel` 한 줄만 쓰고 끝낸다 → Stop hook 이 `.adk/auto-owner` 를 지운다.
-- 라벨 `auto-run`·`auto`·`needs-owner` 가 없으면 만든다.
+- 라벨 `auto-run`·`auto`·`needs-owner`·`deferred` 가 없으면 만든다.
 - 실행 기록 이슈를 만든다: 제목 `완전 자동화 실행 {YYYY-MM-DD}`, 라벨 `auto-run`, 본문에 시작 시각·자율 범위·더한 규칙·종료 조건(검토 후 진행할 항목 없음 또는 소유자 종료 지시).
 - main 클론 `.adk/auto` 를 쓴다. 한 줄에 `키=값` 하나다.
 
