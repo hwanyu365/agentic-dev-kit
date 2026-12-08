@@ -41,13 +41,14 @@ owner=$dir/auto-owner
 state=$dir/auto
 prompt=$(top_val prompt)
 
-if printf '%s\n' "$prompt" | grep -qE '^ */adk:auto +시작 *$'; then
+# 덧붙인 글은 줄바꿈이어도 JSON 이스케이프(\n)로 와서 문장부호(\)로 나뉜다.
+if printf '%s\n' "$prompt" | grep -qE '^ */adk:auto +시작([[:space:][:punct:]].*)?$'; then
   mkdir -p "$dir" && printf 'started=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" > "$owner"
   # 끝난 실행의 기록을 남겨 두면 시작 절차 중의 Stop 이 그 end= 를 보고 새 증명을 지운다.
   [ -f "$state" ] && grep -q '^end=' "$state" && rm -f "$state"
   exit 0
 fi
-if printf '%s\n' "$prompt" | grep -qE '^ */adk:auto +종료 *$'; then
+if printf '%s\n' "$prompt" | grep -qE '^ */adk:auto +종료([[:space:][:punct:]].*)?$'; then
   rm -f "$owner"
   exit 0
 fi

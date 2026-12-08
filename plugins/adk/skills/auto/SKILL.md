@@ -1,7 +1,7 @@
 ---
 name: auto
 description: 저장소 소유자가 자리를 비우는 동안 백로그와 검토로 찾은 개선·신규 기능을 묻지 않고 spec → ship 으로 반복 처리하는 완전 자동화 실행을 시작·종료한다. 소유자가 /adk:auto 시작 또는 종료를 지시했을 때 쓴다.
-argument-hint: "시작 | 종료 | 상태"
+argument-hint: "시작 [지시] | 종료 | 상태"
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,8 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
 - 자율 범위는 `pr`·`merge` 모두 된다. 이슈마다 마지막 단계가 그 값대로다.
 - 시작할 때 main 클론 `.adk/auto-owner` 가 없으면 시작하지 않고, 소유자에게 `/adk:auto 시작` 을 직접 입력하라고 알린다.
   - 그 파일은 플러그인 UserPromptSubmit hook 이 소유자가 입력한 원문 `/adk:auto 시작` 에만 만든다 → 세션은 시작 증명을 만들 수 없다. 템플릿 deny `Edit(//**/.adk/auto-owner)` 가 세션의 쓰기를 막는다.
-  - `/adk:auto 종료` 원문은 hook 이 그 파일을 지운다 → 그 뒤 Stop hook 은 이어 가지 않는다.
+    - `시작` 뒤에 공백·문장부호로 나눠 지시를 덧붙여도 된다 (`/adk:auto 시작. 기획부터`). `시작해` 처럼 글자가 바로 붙으면 시작이 아니다.
+  - `/adk:auto 종료` 원문은 hook 이 그 파일을 지운다 → 그 뒤 Stop hook 은 이어 가지 않는다. 덧붙임 규칙은 시작과 같다.
 
 ## 1. 시작
 
@@ -26,6 +27,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
   - `source`: 대상 플랫폼·도메인의 매뉴얼·API 문서·업데이트 기록 URL 또는 경로
   - `run`: 대상 SW 를 로컬·시험 환경에서 실행해 기능을 구동하는 명령과 관측 방법(로그 위치 등)
   - CLAUDE.md·README·지난 실행 기록 이슈에서 찾고, 없으면 소유자에게 묻는다. 없다고 하면 비워 둔다.
+- `시작` 뒤에 덧붙인 지시(시작 지점·검토 방향 등)는 소유자 지시로 받아 실행 방향으로 쓰고, 기록 이슈 본문에 남긴다 → 세션 문맥이 압축돼도 다음 주기가 읽는다.
 - 허용 규칙: 아래 기본 목록에 이 저장소의 값(절대 경로, owner/repo, 개발 브랜치 → `CLAUDE.md` GIT 절, 없으면 `main`)을 채워 보여 주고 승인받는다. 승인한 것만 main 클론 `.claude/settings.local.json` 의 `permissions.allow`·`permissions.additionalDirectories` 에 더한다. 이미 있는 항목은 더하지 않는다.
   - dontAsk 에서는 허용 규칙 밖 호출이 묻지 않고 거부된다 → 파일 편집도 규칙이 있어야 한다. auto 에서는 규칙 밖 호출을 분류기가 판단한다 → 규칙에 있는 호출은 분류기 없이 바로 실행된다.
   - 워크트리 `../{project}-GH-{번호}` 는 작업 디렉터리 밖이다 → 상위 폴더를 `additionalDirectories` 에 두고 편집은 워크트리 이름 패턴으로만 허용한다.
