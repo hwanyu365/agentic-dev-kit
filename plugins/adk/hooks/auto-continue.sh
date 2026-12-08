@@ -13,7 +13,25 @@ dir=$(dirname "$common")/.adk
 owner=$dir/auto-owner
 state=$dir/auto
 [ -f "$owner" ] || exit 0
-if [ -f "$state" ] && grep -q '^end=' "$state"; then rm -f "$owner"; exit 0; fi
+cycle=$(cd "$(dirname "$0")/../skills/auto" 2>/dev/null && pwd)/cycle.md
+esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+if [ -f "$state" ] && grep -q '^end=' "$state"; then
+  # 세션이 스스로 쓴 종료는 처리할 이슈가 남았는지 조회로 확인한다 → 요약 속 분류만 믿고 일을 남긴 채 끝내지 않는다.
+  if grep -q '^end=no-items$' "$state" && printf '%s' "$in" | grep -qE '"permission_mode" *: *"(dontAsk|auto)"'; then
+    if list=$(gh issue list --state open --limit 1000 --json number,labels --jq '.[] | [.number, ([.labels[].name] | join(","))] | @tsv' 2>/dev/null); then
+      left=$(printf '%s\n' "$list" | awk -F '\t' '$1 ~ /^[0-9]+$/ { n = split($2, a, ","); for (i = 1; i <= n; i++) if (a[i] ~ /^(needs-owner|auto-run|deferred)$/) next; printf "%s#%s", (c++ ? " " : ""), $1 }')
+      if [ -n "$left" ]; then
+        grep -v '^end=no-items$' "$state" > "$state.tmp" && mv "$state.tmp" "$state"
+        printf '{"decision":"block","reason":"처리할 열린 이슈가 남아 end=no-items 를 받지 않고 지웠다: %s. %s 의 1 대로 이어 간다. needs-owner 는 건너뛰기 조건일 때만, deferred 는 소유자가 세션에서 범위를 정했을 때만 단다."}\n' \
+        "$(esc "$left")" "$(esc "$cycle")"
+        exit 0
+      fi
+    else
+      printf '{"systemMessage":"완전 자동화 실행이 end=no-items 로 끝났지만 열린 이슈를 조회하지 못해(gh 없음·인증·네트워크) 남은 일이 없는지 확인하지 못했습니다."}\n'
+    fi
+  fi
+  rm -f "$owner"; exit 0
+fi
 if [ ! -f "$state" ]; then grep -q '^running=1$' "$owner" || exit 0; fi
 
 # 실행 중인 백그라운드 작업을 none·ok(모두 허용 목록 안)·bad 로 나눈다.
@@ -79,8 +97,6 @@ if ! printf '%s' "$in" | grep -qE '"permission_mode" *: *"(dontAsk|auto)"'; then
 fi
 
 grep -q '^running=1$' "$owner" || printf 'running=1\n' >> "$owner"
-cycle=$(cd "$(dirname "$0")/../skills/auto" 2>/dev/null && pwd)/cycle.md
-esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 if [ ! -f "$state" ]; then
   printf '{"decision":"block","reason":"완전 자동화 실행 중인데 상태 파일 %s 가 없다. 종료하려면 %s 의 종료 절차대로 상태 파일에 end=<사유> 를 남기고, 아니면 기록 이슈·handoff 로 상태 파일을 되살려 이어 간다."}\n' \
     "$(esc "$state")" "$(esc "$cycle")"
@@ -89,5 +105,5 @@ fi
 val() { sed -n "s/^$1=//p" "$state" | head -n 1 | tr -cd '0-9'; }
 wait=''
 [ "$bg" = bad ] && wait=' 실행 중인 백그라운드 작업 중 허용 목록 밖 작업이 있다 → 끝나지 않는 작업은 멈추고, 결과를 기다리려면 gh pr checks <번호> --watch 또는 gh run watch <번호> 로 기다린다. 걸린 작업: '"$(esc "$why")"
-printf '{"decision":"block","reason":"완전 자동화 실행 중 (처리 %s건). %s 를 읽고 다음 단계를 이어 간다. 백로그가 비면 검토로 다음 항목을 찾고, 검토 후 진행할 항목이 없으면 그 파일의 종료 절차를 수행한다.%s"}\n' \
+printf '{"decision":"block","reason":"완전 자동화 실행 중 (처리 %s건). %s 를 읽고 다음 단계를 이어 간다. 백로그가 비면 검토로 다음 항목을 찾고, 축별 검토 근거를 실행 기록에 남기고도 진행할 항목이 없을 때만 그 파일의 종료 절차를 수행한다.%s"}\n' \
   "$(val done)" "$(esc "$cycle")" "$wait"
