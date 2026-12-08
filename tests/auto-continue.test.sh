@@ -144,7 +144,21 @@ grep -q '^running=1' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작�
 grep -q '^started=old' "$owner" 2>/dev/null && { echo "FAIL TC#127 다시 시작해도 시작 시각이 그대로"; failed; }
 pq TC#127 "종료" "$adk" "$(p auto '/adk:auto 종료')"
 [ -e "$owner" ] && { echo "FAIL TC#127 /adk:auto 종료 뒤 .adk/auto-owner 가 남음"; failed; }
-for pr in '/adk:auto 시작해' '/adk:auto 시작 x' 'please /adk:auto 시작' '/adk:auto' '/adk:auto 상태' '/adk:autox 시작'; do
+for pr in '/adk:auto 시작 x' '/adk:auto 시작. 기획부터' '/adk:auto 시작,x' '/adk:auto 시작\n기획부터'; do
+  rm -f "$owner"
+  pq TC#127 "덧붙인 시작: $pr" "$adk" "$(p dontAsk "$pr")"
+  [ -f "$owner" ] || { echo "FAIL TC#127 '$pr' 뒤 .adk/auto-owner 없음"; failed; }
+done
+for pr in '/adk:auto 종료. 그만' '/adk:auto 종료 x'; do
+  printf 'started=x\n' > "$owner"
+  pq TC#127 "덧붙인 종료: $pr" "$adk" "$(p dontAsk "$pr")"
+  [ -e "$owner" ] && { echo "FAIL TC#127 '$pr' 뒤 .adk/auto-owner 가 남음"; failed; }
+done
+printf 'started=x\n' > "$owner"
+pq TC#127 "종료 뒤에 글자가 바로 붙음" "$adk" "$(p dontAsk '/adk:auto 종료하지 말고')"
+[ -f "$owner" ] || { echo "FAIL TC#127 '/adk:auto 종료하지 말고' 로 .adk/auto-owner 가 지워짐"; failed; }
+rm -f "$owner"
+for pr in '/adk:auto 시작해' '/adk:auto 시작하지마' 'please /adk:auto 시작' '/adk:auto' '/adk:auto 상태' '/adk:autox 시작'; do
   pq TC#127 "만들지 않음: $pr" "$adk" "$(p dontAsk "$pr")"
   [ -e "$owner" ] && { echo "FAIL TC#127 '$pr' 로 .adk/auto-owner 가 생김"; failed; rm -f "$owner"; }
 done
