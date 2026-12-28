@@ -76,7 +76,8 @@ jobs:
         include:
           - { os: ubuntu-latest, awk: gawk }
           - { os: ubuntu-latest, awk: mawk }
-          - { os: macos-latest, awk: bsd }
+          # macos-latest(arm64)는 GitHub 의 장비 부족으로 배정되지 않고 취소되는 일이 잦다. 확인 대상인 /usr/bin/awk 는 Intel 에도 있다.
+          - { os: macos-15-intel, awk: bsd }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
