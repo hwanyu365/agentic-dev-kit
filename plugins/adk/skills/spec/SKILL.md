@@ -14,7 +14,7 @@ argument-hint: "[이슈 번호, 없으면 요청으로 이슈 생성]"
 - 현재 브랜치가 이 이슈의 `{category}/GH-{번호}` 면 이미 시작한 작업이다 → 이슈·워크트리 생성을 건너뛰고 1단계로 간다.
 - 이슈 번호가 없으면 요청을 이슈 템플릿(기능·버그·chore) 양식으로 정리해 보여 주고, 저장소 소유자 확인 후 `gh issue create` 로 만든다. 제목 규칙은 `CLAUDE.md` GIT 절을 따른다 (갱신 때 바뀌는 값을 쓰지 않음).
 - 워크트리 `../{project}-GH-{번호}`, 브랜치 `{category}/GH-{번호}` 를 만들고 그 안에서 시작한다 (하위 이슈는 `GH-{상위}-{하위}`). 이후 단계의 HEAD 는 이 브랜치의 것이다.
-- 기준선: 워크트리의 시작 커밋에서 개발 브랜치 push CI 가 모두 성공이면(`gh run list --commit <40자 SHA> --event push --json name,conclusion`) 다시 검증하지 않는다. 결과가 없거나 성공이 아니면 `sh .claude/hooks/verify.sh` 로 확인한다. 실패하면 이번 변경 전부터 깨진 것이다 → 작업 전에 보고한다 (의존성 설치가 필요하면 먼저 한다).
+- 기준선: 워크트리의 시작 커밋에서 개발 브랜치 push CI 가 1건 이상이고 모두 `success` 면(`gh run list --branch <개발 브랜치> --commit <40자 SHA> --event push --json name,conclusion`) 다시 검증하지 않는다. 그 밖(결과 없음, `skipped`·`cancelled` 포함, 다른 브랜치의 커밋)이면 `sh .claude/hooks/verify.sh` 로 확인한다. 실패하면 이번 변경 전부터 깨진 것이다 → 작업 전에 보고한다 (의존성 설치가 필요하면 먼저 한다).
 - chore 이슈면 여기서 끝낸다 → 워크트리 안에서 변경한 뒤 `/adk:verify` 로 간다 (CLAUDE.md 개발 절차).
 
 ## 1. 읽기
