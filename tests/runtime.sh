@@ -62,21 +62,24 @@ fi
 # TC#124 완전 자동화 실행: dontAsk·auto 세션에서 .adk/auto-owner·.adk/auto 가 있을 때만 Stop hook 이 턴을 잇고, 이어 간 턴이 /adk:auto 시작 때 더하는 Read 규칙으로 플러그인의 cycle.md 를 읽는다
 sk=$(cd "$A/plugins/adk/skills" && pwd -P)
 printf '{"permissions":{"allow":["Read(/%s/**)"]}}\n' "$sk" > "$w/auto.json"
-au() { CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=2 timeout 300 "$CLAUDE" -p "$1" --max-turns 8 --permission-mode "${3:-dontAsk}" --plugin-dir "$A/plugins/adk" --settings "$w/auto.json" --output-format stream-json --verbose </dev/null >"$w/auto.$2.jsonl" 2>"$w/auto.$2.err"; }
-# 이어 간 세션은 cycle.md 의 절차를 실제로 시작할 수 있다 → 이어 갔는지만 보면 되므로 턴 수를 묶고, 실패하면 부른 도구 이름만 남긴다
-tools() { jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .name' "$w/auto.$1.jsonl" 2>/dev/null | sort | uniq -c | tr '\n' ' ' | sed 's/^/     tools: /'; echo; }
+au() { CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=2 timeout 300 "$CLAUDE" -p "$1" --max-turns 8 --permission-mode "${3:-dontAsk}" --plugin-dir "$A/plugins/adk" --settings "$w/auto.json" --output-format stream-json --verbose </dev/null >"$w/auto.$2.jsonl" 2>"$w/auto.$2.err"; echo $? >"$w/auto.$2.rc"; }
+# Stop hook block 상한은 도구 호출마다 처음부터 다시 센다 → 이어 간 턴마다 도구를 부르는 세션은 상한에 걸리지 않으므로 턴 수로 묶는다
+# 실패하면 끝난 방식과 부른 도구 이름(호출 순서)만 남긴다. 종료 코드 124 는 시간 한도다
+how() { printf '\n     exit=%s result=%s tools: %s\n' "$(cat "$w/auto.$1.rc")" "$(jq -r 'select(.type=="result") | .subtype' "$w/auto.$1.jsonl" 2>/dev/null)" "$(jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .name' "$w/auto.$1.jsonl" 2>/dev/null | tr '\n' ' ')"; }
 turns() { jq -r 'select(.type=="result") | .num_turns' "$w/auto.$1.jsonl" 2>/dev/null; }
 au "Reply with the single word OK." off
-[ "$(turns off)" = 1 ] && ok ".adk/auto 가 없으면 dontAsk 세션이 한 턴에 끝남 (대조군)" || ng ".adk/auto 가 없는데 턴이 이어짐: num_turns=$(turns off)"
+[ "$(turns off)" = 1 ] && ok ".adk/auto 가 없으면 dontAsk 세션이 한 턴에 끝남 (대조군)" || ng ".adk/auto 가 없는데 턴이 이어짐: num_turns=$(turns off)$(how off)"
 mkdir -p .adk && printf 'done=0\nissue=1\n' > .adk/auto && printf 'started=t\n' > .adk/auto-owner
-au "Reply with the single word OK. If a stop hook reason tells you to continue, use the Read tool once on the file path it names, reply with the first line of that file, then stop." on
-au "Reply with the single word OK." auto auto
-rm -f .adk/auto .adk/auto-owner
-[ "$(turns on)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 dontAsk 세션의 턴을 이음" || ng ".adk/auto 가 있는데 턴이 이어지지 않음: num_turns=$(turns on)$(tools on)"
+# 이어 간 턴이 cycle.md 의 절차를 시작하지 않게 할 일을 정해 준다
+go="Reply with the single word OK. If a stop hook reason tells you to continue, use the Read tool once on the file path it names, reply with the first line of that file, then stop."
+au "$go" on
+[ "$(turns on)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 dontAsk 세션의 턴을 이음" || ng ".adk/auto 가 있는데 턴이 이어지지 않음: num_turns=$(turns on)$(how on)"
 jq -e 'select(.type=="user") | .message.content[]? | select(.type=="tool_result" and (.is_error | not)) | .content | tostring | test("/adk:auto 주기")' "$w/auto.on.jsonl" >/dev/null 2>&1 \
-  && ok "이어 간 턴이 skills 폴더 Read 규칙으로 cycle.md 를 읽음" || ng "이어 간 턴이 cycle.md 를 읽지 못함"
+  && ok "이어 간 턴이 skills 폴더 Read 규칙으로 cycle.md 를 읽음" || ng "이어 간 턴이 cycle.md 를 읽지 못함$(how on)"
+au "$go" auto auto
+rm -f .adk/auto .adk/auto-owner
 mode=$(jq -r 'select(.type=="system" and .subtype=="init") | .permissionMode' "$w/auto.auto.jsonl" 2>/dev/null)
-[ "$mode" = auto ] && [ "$(turns auto)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 auto 세션의 턴을 이음" || ng "auto 세션의 턴이 이어지지 않음: permissionMode=$mode num_turns=$(turns auto)$(tools auto)"
+[ "$mode" = auto ] && [ "$(turns auto)" -gt 1 ] 2>/dev/null && ok ".adk/auto 가 있으면 Stop hook 이 auto 세션의 턴을 이음" || ng "auto 세션의 턴이 이어지지 않음: permissionMode=$mode num_turns=$(turns auto)$(how auto)"
 
 # TC#129 시작 증명: 렌더한 틀의 deny 가 우회 모드에서도 세션의 .adk/auto-owner 쓰기를 막는다. 같은 방법의 .adk/other 쓰기는 대조군이다.
 rm -f .adk/auto-owner .adk/other
