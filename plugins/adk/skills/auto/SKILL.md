@@ -82,6 +82,7 @@ main 클론 경로: `$(dirname "$(git rev-parse --path-format=absolute --git-com
 - 시작 증명: Claude Code 가 분석하지 못하는 쓰기(`python -c`·스크립트 파일 안의 쓰기)와 세션 밖 사람·프로세스가 만든 `.adk/auto-owner` 는 막지 못한다.
 - 종료: 세션이 `end=` 를 사실과 다르게 쓰는 것, `rm` 등으로 `.adk/auto-owner` 를 지우는 것은 막지 못한다 → Edit deny 가 `rm` 을 검사하는지는 공식 문서로 확정되지 않았다. 종료는 기록 이슈의 요약 코멘트로 확인한다.
 - Stop hook 이 돌지 않는 종료(사용자 중단·API 오류·한도·앱 종료)와 도구 호출 없는 연속 block 8회 상한(`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`)에서는 이어 가지 않는다.
+  - 도구를 부르면 상한을 처음부터 다시 센다 → 진행할 수 없는 상태를 이어 갈 때마다 도구로 다시 확인하는 세션은 이 상한으로 끝나지 않는다. `/adk:auto 종료` 로 멈춘다.
 
 ## 3. 상태
 
