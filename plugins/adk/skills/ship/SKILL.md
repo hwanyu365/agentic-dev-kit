@@ -111,6 +111,7 @@ argument-hint: "[이슈 번호]"
   - `pr` 은 기존 커밋 amend + `push --force-with-lease`, `merge` 는 새 커밋이다. `local` 이면 push 전에 1-1 을 다시 받는다.
   - 반영은 세션이 직접 커밋한다. 리뷰 `github` 이면 `@claude` 에게 맡기지 않는다 (CLAUDE.md GIT 절).
 - 반영으로 head 가 바뀌면 3의 리뷰를 다시 받는다. 언제 멈추는지는 3-4 를 따른다.
+- ready 전에 PR 본문 "진행 기록" 을 그 시점 값으로 채운다 (`/adk:verify` 4).
 - CI 통과, 현재 head SHA 의 리뷰 요약 존재, 3-4 판정이 merge 가능인지 조회로 확인한 뒤 `gh pr ready` → draft 는 팀원에게 보일 준비가 안 된 상태다 (CLAUDE.md GIT 절).
 
 ## 4-a. 자율 범위 `pr`
