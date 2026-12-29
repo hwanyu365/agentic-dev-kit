@@ -13,6 +13,7 @@ git init -q "$tmp/plain" && printf '# p\n' > "$tmp/plain/CLAUDE.md"
 
 out=$(cd "$tmp/adk" && sh "$h" < /dev/null)
 case "$out" in *'백로그 분류'*'조회'*) ;; *) echo "FAIL TC#157 ADK 저장소 압축 지시에 백로그 재조회 줄 없음: $out"; failed ;; esac
+case "$out" in *'진행 구성'*'느린 확인'*'예상'*'실제'*) ;; *) echo "FAIL TC#169 ADK 저장소 압축 지시에 진행 구성·느린 확인 횟수 줄 없음: $out"; failed ;; esac
 out=$(cd "$tmp/plain" && sh "$h" < /dev/null)
 [ -z "$out" ] || { echo "FAIL TC#157 ADK 저장소가 아닌데 출력함: $out"; failed; }
 

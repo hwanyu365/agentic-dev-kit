@@ -2,7 +2,7 @@
 
 ## 1. 개요
 
-- 문서 정보: 작성 2026-12-06 / 기준 커밋 `67acbfa` (origin/main) / 이슈 GH#96·GH#99·GH#100·GH#102·GH#103·GH#136·GH#137
+- 문서 정보: 작성 2026-12-06 / 기준 커밋 `c8fd00c` (origin/main) / 이슈 GH#96·GH#99·GH#100·GH#102·GH#103·GH#136·GH#137·GH#146
 - 기능: 저장소 소유자의 시작 지시 한 번으로 agent 가 백로그를 스펙 → TDD → 검증 → PR → (merge) → 배포까지 승인 없이 반복한다
 - 목적 (Why)
   - 자율 범위 `merge` 는 한 이슈를 지시받아 처리하는 단위다 → 이슈가 끝나면 다음 일을 스스로 고르지 않는다.
@@ -101,7 +101,8 @@
   Given 고른 이슈
   Then  /adk:spec → /adk:tdd → /adk:verify → /adk:ship 을 거치고, ship 의 마지막 단계는 자율 범위 값대로다 (merge: 머지 방식(CLAUDE.md GIT 절)으로 merge, pr: ready 후 실행 기록에 남기고 다음 이슈)
   And   CI·리뷰 대기는 백그라운드 명령으로 기다린다
-  And   이슈 하나가 끝나면 처리 수를 1 올리고 실행 기록 이슈에 결과·PR·고른 권장안·건너뛴 것을 코멘트하고 handoff 를 갱신한다 → 압축·세션 교체 뒤에도 이어 간다
+  And   그 밖의 오래 걸리는 명령은 앞에서 돌리고, 그동안 할 일이 남아 있으면 백그라운드 명령 대신 서브에이전트에 맡겨 결과를 보고받는다
+  And   이슈 하나가 끝나면 처리 수를 1 올리고 실행 기록 이슈에 결과·PR·고른 권장안·건너뛴 것·진행 기록(있으면)을 코멘트하고 handoff 를 갱신한다 → 압축·세션 교체 뒤에도 이어 간다
   ```
 
 - `FR#5` [요구사항] 결정 질문 대신 권장안 (소유자 결정 2026-12-06: D4)
@@ -216,7 +217,7 @@
 | TC#119 | FR#2 | Stop hook: `.adk/auto-owner` 없음(`.adk/auto` 만 있음 포함), `running=1` 없이 `.adk/auto` 없음, ADK 저장소 아님(`## 자율 범위` 없음), 허용 목록 안 백그라운드 작업만 있음(한 줄·여러 줄 JSON), 입력 읽기 실패면 출력 없이 종료 코드 0. dontAsk·auto 가 아니면(default·acceptEdits·plan·bypassPermissions·키 없음) block 없이 모드 안내만 | `tests/auto-continue.test.sh` |
 | TC#120 | FR#2 FR#9 | Stop·UserPromptSubmit hook: 세션 cwd 가 링크된 워크트리여도 main 클론의 `.adk/auto`·`.adk/auto-owner` 를 본다 | `tests/auto-continue.test.sh` |
 | TC#121 | FR#1 FR#7 NFR#2 NFR#3 D10 D17 D19 D20 | `skills/auto/SKILL.md`: `disable-model-invocation`, 시작 전 확인(최상위·ADK·이미 실행 중), 검토 입력(source·run, 시험 전용 상태면 깨끗한 실행 방법 함께) 정하기, `시작` 뒤 덧붙인 지시를 실행 방향으로 쓰고 기록 이슈에 남김(D19), 시작 증명(`.adk/auto-owner`) 없으면 시작 안 함·취소는 `end=cancel`, 허용 규칙 승인·기록(`.adk` 편집은 절대 경로, `rm` 규칙 없음, 플러그인 `skills` 읽기 규칙은 버전 폴더를 `*` 로, push 는 작업 브랜치 패턴, 막지 못하는 범위 표시)·종료 때 그 규칙만 제거·거부 시 보고, 라벨(`deferred` 포함)·기록 이슈, `.adk/auto` 항목, dontAsk·auto 안내와 auto 의 막지 못하는 범위, NFR#3 의 막지 못하는 범위, 종료 절차가 cycle.md 4 를 가리킴 | (수동) 대조 |
-| TC#122 | FR#3 FR#4 FR#5 FR#6 FR#7 FR#8 D15 D20 | `skills/auto/cycle.md`: 백로그 순서(`deferred` 제외, 매번 조회로 다시 셈, 소유자 범위 결정은 `deferred` 라벨·코멘트, 후보 0건과 제외 번호 기록)와 검토(새 사용자 흐름 실행, 축마다 근거 기록, 근거 없이 종료하지 않음, 외부 자료·대상 실행·저장소 안, 재현한 것만 결함)·같은 항목 제외·항목 없으면 종료, 주기와 자율 범위별 마지막 단계, 백그라운드 대기(허용된 대기 명령만, 기다리는 작업을 겹쳐 띄우지 않음, 끝나지 않는 작업은 멈춤), 처리 수 갱신·기록 코멘트, 권장안 기록 자리, 건너뛰기 조건(원칙 충돌 포함)·라벨·남긴 위치, 명령을 하나씩 실행하는 규칙, 종료 때 배포 분기, 종료는 `.adk/auto` 를 지우지 않고 `end=` 기록 | (수동) 대조 |
+| TC#122 | FR#3 FR#4 FR#5 FR#6 FR#7 FR#8 D15 D20 | `skills/auto/cycle.md`: 백로그 순서(`deferred` 제외, 매번 조회로 다시 셈, 소유자 범위 결정은 `deferred` 라벨·코멘트, 후보 0건과 제외 번호 기록)와 검토(새 사용자 흐름 실행, 축마다 근거 기록, 근거 없이 종료하지 않음, 외부 자료·대상 실행·저장소 안, 재현한 것만 결함)·같은 항목 제외·항목 없으면 종료, 주기와 자율 범위별 마지막 단계, 백그라운드 대기(허용된 대기 명령만, 기다리는 작업을 겹쳐 띄우지 않음, 끝나지 않는 작업은 멈춤, 오래 걸리는 명령을 뒤에서 돌릴 때는 서브에이전트), 처리 수 갱신·기록 코멘트(진행 기록 포함), 권장안 기록 자리, 건너뛰기 조건(원칙 충돌 포함)·라벨·남긴 위치, 명령을 하나씩 실행하는 규칙, 종료 때 배포 분기, 종료는 `.adk/auto` 를 지우지 않고 `end=` 기록 | (수동) 대조 |
 | TC#123 | FR#1 FR#6 | 템플릿·adk `CLAUDE.md` 절차 도구 줄과 자율 범위 절(원칙 충돌 → `needs-owner`, dontAsk·auto), README 명령 표·흐름도·hook 설명이 `/adk:auto` 를 같은 조건으로 가리킴 | (수동) 세 곳 대조 |
 | TC#124 | FR#2 D5 D12 NFR#2 | 실제 Claude Code `-p --permission-mode dontAsk --plugin-dir` 세션에서 `.adk/auto` 가 없으면 한 턴에 끝나고, 있으면 Stop hook 이 턴을 이어 가며 이어 간 턴이 시작 때 더하는 `skills` 폴더 Read 규칙으로 `cycle.md` 를 읽는다. `--permission-mode auto` 세션도 `.adk/auto` 가 있으면 init 의 권한 모드가 auto 이고 턴이 이어진다. 이어 가는 세션은 턴 수(`--max-turns`)로 묶고, 실패하면 종료 코드·결과 종류·부른 도구 이름을 남긴다 | (통합) `tests/runtime.sh` → CI `runtime` job (version 을 올린 PR) |
 | TC#125 | FR#2 D15 | Stop hook 백그라운드 판정: subagent·workflow, 허용 대기 명령(`gh pr checks 12 --watch`·`gh run watch 345 --exit-status`)만 있으면 무출력 0. 허용 밖 shell 명령(`until … tasklist …`·`gh pr checks 12`·명령에 이스케이프 따옴표), 종류 monitor·모르는 종류·종류 없음, 명령 없는 shell, 명령이 붙은 subagent, 항목 안의 중첩 객체, 객체가 아닌 원소, 닫히지 않은 문자열, 허용 작업과 섞인 허용 밖 작업이면 block 이고 이유에 대기 명령 안내. 종료 상태 항목만 있으면 작업 없음과 같음. 다른 필드 문자열 안의 `"type"`·`"command"` 글자는 판정에 쓰지 않음 | `tests/auto-continue.test.sh` |
@@ -237,3 +238,4 @@
 - GH-125: 개발 브랜치·머지 방식 서술을 cycle.md 와 맞춤
 - GH-136: 시작·종료 뒤에 덧붙인 지시를 허용
 - GH-137: Stop hook 이 처리할 이슈가 남은 `end=no-items` 를 거부, `deferred` 라벨로만 거르기, 매 주기 후보 재조회, 검토 근거·새 사용자 흐름 실행 뒤에만 자체 종료
+- GH-146: 오래 걸리는 명령을 뒤에서 돌릴 때 서브에이전트에 맡김, 실행 기록에 진행 기록
