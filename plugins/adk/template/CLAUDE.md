@@ -57,6 +57,11 @@
 - 작성 규칙: `docs/rules_spec.md`
 - 스펙이 바뀌면 원본을 직접 고치고 PR 의 `git diff` 로 리뷰한다.
 
+## 항상 확인할 상황
+
+- 기능의 스펙을 쓸 때 아래 상황마다 영향과 대응 TC, 또는 "영향 없음" 과 그 이유를 적고, 구현 뒤 확인 결과를 PR 본문에 남긴다 (`/adk:spec`·`/adk:verify`). chore 와 성숙도 `poc` 는 건너뛴다.
+- {{SITUATIONS}}
+
 ## 기술 스택
 
 - {{STACK}}

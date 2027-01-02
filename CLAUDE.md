@@ -76,6 +76,12 @@ agent 가 SDD + TDD 로 개발하게 하는 프로젝트 틀(`plugins/adk/templa
 - 작성 규칙: `plugins/adk/template/docs/rules_spec.md` → 적용 저장소에 내보내는 원본을 그대로 따르고 사본을 두지 않는다
 - 스펙이 바뀌면 원본을 직접 고치고 PR 의 `git diff` 로 리뷰한다.
 
+## 항상 확인할 상황
+
+- 기능의 스펙을 쓸 때 아래 상황마다 영향과 대응 TC, 또는 "영향 없음" 과 그 이유를 적고, 구현 뒤 확인 결과를 PR 본문에 남긴다 (`/adk:spec`·`/adk:verify`). chore 와 성숙도 `poc` 는 건너뛴다.
+- 이전 버전 틀을 적용한 저장소의 `/adk:init --update`
+- 지원 플랫폼별 차이 (Windows Git Bash, macOS, Linux 의 sh·awk)
+
 ## 기술 스택
 
 - POSIX sh·awk: 템플릿 hook·검사 스크립트와 테스트. 적용 저장소의 OS 에서 돌므로 gawk·mawk·BSD awk 모두에서 같게 동작해야 한다
