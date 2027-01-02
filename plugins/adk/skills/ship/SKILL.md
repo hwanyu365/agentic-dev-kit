@@ -20,7 +20,7 @@ argument-hint: "[이슈 번호]"
   - `sh .claude/hooks/verify.sh` 가 통과한 뒤 파일을 고치지 않음 → 고쳤으면 pre-commit 이 막으므로 다시 돌린다
   - `git diff --cached --stat` 에 비밀 파일·대용량 파일·의도하지 않은 파일 없음
   - 테스트·검사가 지워지거나 약화되지 않음: Red 에서 만든 테스트, 기존 테스트의 skip·timeout 확대·snapshot 갱신, lint·검사 suppression (CLAUDE.md 문구 chore 의 기대값 변경은 제외)
-- pre-commit 을 건너뛰는 커밋은 하지 않는다 (`CLAUDE.md` "검증" 의 deny 목록).
+- pre-commit 을 건너뛰는 커밋은 하지 않는다 (`.claude/guides/commit.md` 의 deny 목록).
 - 커밋 메시지는 `CLAUDE.md` 형식. 스펙 문구를 옮기지 않고 실제로 구현·검증한 것만 적는다.
 
 ## 1-1. push 전 로컬 리뷰 (리뷰 `local`)
