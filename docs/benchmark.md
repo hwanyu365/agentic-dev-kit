@@ -34,6 +34,7 @@ agentic-dev-kit 은 argos(Android + Firebase, v1.0.0 까지 agent 주도 개발)
 | 적용 저장소의 세션 사용 경험 | 이어 갈지 새 세션으로 넘길지의 판단과 이관(인계 → 시작 → 수신 확인 → 분리 → 보관) | 한 세션에 무관한 작업이 쌓여 컨텍스트 대부분을 차지해도 세션이 먼저 새 세션을 권하지 않았다. 컨텍스트 비중 같은 수치는 세션이 알 수 없어 작업 경계·압축·무관한 요청만 신호로 쓴다 | `skills/handoff/`, 플러그인 `hooks/after-compact.sh` |
 | 적용 저장소의 세션 사용 경험, [Claude Code hooks](https://code.claude.com/docs/en/hooks) | `CLAUDE.md` 크기 상한, 작업별 규칙 문서를 그 명령을 처음 쓸 때 PreToolUse `additionalContext` 로 주입 | 지침이 길어지면 긴 세션에서 중간 규칙을 놓친다. 게이트 해석 규칙처럼 막혔을 때만 필요한 설명은 늘 읽을 이유가 없다. `.claude/rules/` 는 시작할 때 읽혀 크기가 줄지 않는다 | 템플릿 `.claude/guides/`·`.claude/hooks/guide.sh`, `tests/claude-size.test.sh` |
 | 적용 저장소의 세션 사용 경험 | 소유자가 세션에서 준 지속 규칙을 그 턴에 저장소에 남기고 hook 여부를 판정 | 규칙이 로컬 handoff 에만 남아 다른 기기·다음 세션에 전해지지 않고 같은 지적이 되풀이된다 | 템플릿 CLAUDE.md 원칙, ship followup 3-3 |
+| 적용 저장소의 세션 사용 경험 | 저장소마다 항상 확인할 상황 목록을 두고 스펙·검증에서 대조 | 업데이트·데이터 이전 같은 상황이 설계가 끝난 뒤 릴리스 확인에서야 드러난다 | `/adk:init`, `/adk:spec` 2·4, `/adk:verify` 3, PR 템플릿 |
 
 ## 채택하지 않음
 

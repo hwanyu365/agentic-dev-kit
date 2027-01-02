@@ -11,6 +11,7 @@
 | --- | --- |
 | `{{PROJECT}}`·`{{SUMMARY}}` | `CLAUDE.md` 첫 제목과 그 아래 문단 |
 | `{{OWNER_REPO}}` | `gh repo view --json nameWithOwner` |
+| `{{SITUATIONS}}` | `CLAUDE.md` 의 "항상 확인할 상황" 절 목록. `<!-- 항상 확인할 상황: 없음 -->` 줄이 있으면 없음. 절도 그 줄도 없으면 2 의 방식으로 묻는다 |
 | `{{STACK}}`·`{{TEST_LOCATION}}` | `CLAUDE.md` 의 같은 절 |
 | `{{VERIFY_CMD}}` | `.claude/hooks/verify.sh`, 없으면 `ci.yml` 의 검증 step |
 | `{{VERIFY_ALLOWED_TOOLS}}` | `.claude/settings.json` allow 중 검증 명령 항목 |
