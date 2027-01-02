@@ -60,6 +60,15 @@
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh .claude/hooks/hooks-path.sh 2>&1 || true"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" reset"
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -87,6 +96,36 @@
             "type": "command",
             "onFailure": "block",
             "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/merge-gate.sh\""
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" commit"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git * commit*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" commit"
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh pr create*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" pr"
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh pr merge*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" merge"
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh stack merge*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" merge"
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh stack merge*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guide.sh\" pr"
           }
         ]
       }

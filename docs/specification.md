@@ -22,6 +22,7 @@
 | 결정 페이지(`/adk:decide`)의 블록 구성·결정 모음·발행·`/adk:spec` 연결을 고친다 | `spec_decide.md` §3·§6 |
 | 완전 자동화 실행(`/adk:auto`)·이어 가기 Stop hook 을 고친다 | `spec_auto-mode.md` §3·§6 |
 | 세션 인계·새 세션으로 이관(`/adk:handoff`, 압축 뒤 알림 hook)을 고친다 | `spec_handoff.md` §3·§6 |
+| `CLAUDE.md` 크기 상한, 작업별 규칙 문서(`.claude/guides/`)와 주입 hook 을 고친다 | `spec_context-guides.md` §3·§6 |
 | 플러그인 차단 hook 의 실패 처리를 고친다 | `spec_plugin-hooks.md` §3·§6 |
 | git hook 경로 안내·테스트의 git 설정 격리를 고친다 | `spec_hook-path.md` §3·§6 |
 | CI·release 의 같은 트리 재검증 건너뛰기, mutation 범위·분할, 테스트 병렬, 검증 시간 신호를 고친다 | `spec_ci-speed.md` §3·§6 |

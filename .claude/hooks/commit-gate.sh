@@ -1,7 +1,7 @@
 #!/bin/sh
 # 모든 Bash 명령 직전 hook: git commit 에 pre-commit 을 끄는 옵션이나 다른 저장소 지정이 있거나, git 설정 옵션·환경변수가 hook 경로·alias 를 바꾸면 exit 2 로 막는다.
 # 검사 본체(비밀 파일·검증 기록)는 pre-commit 에 있다 → 여기서는 그것을 끄는 경로를 옵션 해석으로 막는다. deny 규칙은 문자열 거부 목록이라 묶음 옵션 같은 변형이 통과한다.
-deny() { echo "커밋 차단: $*" | tr -d '\002\003' >&2; exit 2; }
+deny() { echo "커밋 차단: $* (해석 규칙: .claude/guides/commit.md)" | tr -d '\002\003' >&2; exit 2; }
 pass() { exit 0; }
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 . "$here/hook-lib.sh"

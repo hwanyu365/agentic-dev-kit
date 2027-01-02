@@ -2,7 +2,7 @@
 # 모든 Bash 명령 직전 hook: gh pr merge·gh stack merge 이면 merge 될 PR 마다 CI 통과, 현재 head 의 리뷰 요약, 그 요약의 Blocking 0건을 확인하고 아니면 exit 2 로 막는다.
 # 셸 예약어와 env·timeout 같은 감싸기는 벗기고 읽는다. gh 는 merge 글자가 보이면 gh pr merge·gh stack merge 이거나 허용 하위 명령(ALLOW)이어야 하고, 그 밖의 명령(허용 명령 제외)은 낱말 merge 또는 gh…merge 가 보이면 막는다.
 # --parse: 판정 없이 stdin 에서 해석한 "PR번호 match-head-commit", "stack 번호" 또는 none 만 출력한다 (자체 검사용).
-deny() { echo "merge 차단: $*" | tr -d '\002\003' >&2; exit 2; }
+deny() { echo "merge 차단: $* (해석 규칙: .claude/guides/merge.md)" | tr -d '\002\003' >&2; exit 2; }
 pass() { [ "$mode" = --parse ] && echo none; exit 0; }
 mode=${1-}
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
