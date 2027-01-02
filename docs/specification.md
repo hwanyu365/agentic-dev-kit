@@ -17,7 +17,7 @@
 | `/adk:init` 의 브랜치 최신 요구 선택을 고친다 | `spec_branch-strict.md` §3·§6 |
 | `/adk:init` 인터뷰의 자리표시자 기본값을 고친다 | `spec_init-defaults.md` §3·§6 |
 | chore 분류 기준·변경 범위(`/adk:verify` 3)·절차와 시험의 크기(통합 시험 상한, 스펙 대조 강도, 규칙 줄이기)·진행 구성(`/adk:tdd` 의 순서·분담·느린 확인, 진행 기록)을 고친다 | `spec_dev-flow.md` §3·§6 |
-| 작업 습관 규칙(백그라운드 작업, 빈 출력, Refactor, 결함 등록 전 확인, 제목)을 고친다 | `spec_work-habits.md` §3·§6 |
+| 작업 습관 규칙(백그라운드 작업, 빈 출력, 버그 원인 확정, Refactor, 결함 등록 전 확인, 제목)을 고친다 | `spec_work-habits.md` §3·§6 |
 | `verify.sh` 의 검증 명령 건너뛰기 판정·범위 파일을 고친다 | `spec_verify-skip.md` §3·§6 |
 | 결정 페이지(`/adk:decide`)의 블록 구성·결정 모음·발행·`/adk:spec` 연결을 고친다 | `spec_decide.md` §3·§6 |
 | 완전 자동화 실행(`/adk:auto`)·이어 가기 Stop hook 을 고친다 | `spec_auto-mode.md` §3·§6 |
