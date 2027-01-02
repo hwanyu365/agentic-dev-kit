@@ -17,6 +17,12 @@ if [ "$name" = reset ]; then
   [ -z "$sid" ] || rm -rf "$dir"
   exit 0
 fi
+# 명령을 하위 명령으로 나누지 못하면 Claude Code 는 if 조건 없이 hook 을 부른다 → 그 작업의 글자가 있는지 직접 본다.
+case ${sid:+$name} in
+  commit) case $in in *commit*) ;; *) exit 0 ;; esac ;;
+  pr) case $in in *"gh pr create"*|*"gh stack merge"*) ;; *) exit 0 ;; esac ;;
+  merge) case $in in *"gh pr merge"*|*"gh stack merge"*) ;; *) exit 0 ;; esac ;;
+esac
 doc=.claude/guides/$name.md
 file=${CLAUDE_PROJECT_DIR:-.}/$doc
 [ -n "$sid" ] || { echo "hook 입력에서 세션 ID 를 읽지 못해 $doc 를 넣지 못함 → 직접 읽는다" | emit; exit 0; }

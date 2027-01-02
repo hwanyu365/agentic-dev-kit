@@ -19,7 +19,7 @@
 
 ### 3.1 사용자 스토리
 
-- `US#1` [요구사항] 긴 세션으로 개발하는 저장소 소유자로서, 중간 규칙을 놓치지 않도록, 늘 필요한 규칙만 `CLAUDE.md` 에 있고 나머지는 필요한 순간에 들어오기를 원한다. → FR#1~FR#5
+- `US#1` [요구사항] 긴 세션으로 개발하는 저장소 소유자로서, 중간 규칙을 놓치지 않도록, 늘 필요한 규칙만 `CLAUDE.md` 에 있고 나머지는 필요한 순간에 들어오기를 원한다. → FR#1~FR#6
 
 ### 3.2 기능 요구사항
 
@@ -66,6 +66,14 @@
   And   `/adk:init --update` 는 옮겨진 절에서 저장소가 고치거나 더한 줄을 문서로 옮길지 묻는다
   ```
 
+- `FR#6` [요구사항] 해당 없는 명령에는 넣지 않는다
+
+  ```
+  Given Claude Code 가 명령을 하위 명령으로 나누지 못해 if 조건 없이 hook 을 부른다
+  When  hook 입력에 그 문서를 부르는 작업의 글자가 없다
+  Then  문서를 넣지 않고 넣었다는 표시도 남기지 않는다
+  ```
+
 ### 3.3 비기능 요구사항
 
 - `NFR#1` [요구사항] 상태 파일은 작업 트리 밖에 둔다 → 검증 통과 기록이 무효가 되지 않는다.
@@ -80,7 +88,8 @@
 | `pr.md` | 스택 PR 규칙 | `gh pr create`, `gh stack merge` |
 | `merge.md` | merge 게이트의 해석 규칙과 막지 못하는 범위 | `gh pr merge`, `gh stack merge` |
 
-- 등록은 `settings.json` 의 `if` 조건이다 → 문서와 명령의 짝이 한 곳에 있고, 해당 없는 명령에서는 hook 프로세스가 뜨지 않는다.
+- 등록은 `settings.json` 의 `if` 조건이다 → 문서와 명령의 짝이 한 곳에 있고, 해당 없는 단순 명령에서는 hook 프로세스가 뜨지 않는다.
+- Claude Code 는 명령을 하위 명령으로 나누지 못하면 `if` 를 적용하지 않고 hook 을 부른다 [as-built: https://code.claude.com/docs/en/hooks "it runs your hook without applying the pattern"] → `guide.sh` 가 글자를 한 번 더 확인한다 [FR#6]. 입력 전체를 보므로 설명·경로에 그 글자가 있으면 더 넣을 수 있다.
 - 상태: `${TMPDIR:-/tmp}/adk-guide/<session_id>/<agent_id 또는 main>-<문서>`
 - 압축 뒤 SessionStart(`compact`)가 그 세션의 상태를 지운다 [FR#3].
 
@@ -106,8 +115,10 @@
 | `TC#177` | compact 초기화 뒤 다시 넣음, 다른 세션의 상태는 남음 | [FR#3] | `tests/guide.test.sh` |
 | `TC#178` | 문서 없음·입력 해석 실패는 종료 코드 0 과 알림 | [FR#4] | `tests/guide.test.sh` |
 | `TC#179` | 등록된 `if` 명령과 문서의 짝, 문서마다 파일 존재, `CLAUDE.md` 에 문서 경로, 커밋·merge 게이트 거부 메시지에 경로, 옮긴 규칙이 문서에 있음, adk 자신의 사본 등록 | [FR#2, FR#5, D2, D4] | `tests/guide.test.sh` |
+| `TC#182` | if 조건 없이 불린 해당 없는 명령은 무출력, 그 뒤의 해당 명령에는 넣음 | [FR#6] | `tests/guide.test.sh` |
 | `TC#180` | Claude Code 에서 첫 `git commit` 에 문서가 컨텍스트에 들어온다 | [FR#2, D3] | (수동) 실제 세션에서 |
 
 ## 부록. 변경 이력
 
 - GH-151: `CLAUDE.md` 크기 상한과 작업별 규칙 주입
+- GH-151: 하위 명령으로 나누지 못하는 명령에서 해당 없는 문서를 넣지 않음
