@@ -20,5 +20,14 @@ for x in '읽은 위치와 함께' '"가설" 이다' '원인이 가설인 채로
 done
 has TC#181 plugins/adk/skills/verify/SKILL.md '4. 보고' '이유는 확인하지 못했다고'
 
+for f in CLAUDE.md plugins/adk/template/CLAUDE.md; do
+  for x in '그 턴에 저장소에 남긴다' '.claude/guides/' 'handoff 다' '제품 동작은 스펙' '새로 더하지 않는다' '적기 전에 묻는다'; do
+    has TC#183 "$f" '원칙' "$x"
+  done
+done
+for x in '소유자가 세션에서 준 지속 규칙' '어기면 되돌리기 어렵거나' '막지 말아야 할 때를 모두 시험' '이유를 보고에 한 줄로' '같은 지적이 두 번째' '특정 명령·시점' 'hook 으로 막기, 그때 문서 넣기' '턴 끝 검사' 'chore 이슈로 등록한다' '시간이 더 크면 올리지 않고'; do
+  has TC#183 plugins/adk/skills/ship/followup.md '3-3. 반복 지적 승격' "$x"
+done
+
 [ "$fail" = 0 ] && echo PASS
 exit "$fail"
