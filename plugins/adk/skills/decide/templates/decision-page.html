@@ -46,6 +46,10 @@ nav a.has-decision::after { content: " · 결정"; color: var(--muted); font-siz
 .rec { font-size: .8em; color: var(--accent); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 .reason { color: var(--accent); margin: 6px 0 0; font-size: .9em; }
 .no-decision { color: var(--muted); margin: 0; }
+.prior-mark { font-size: .8em; color: var(--del); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.prior { margin: 0 0 16px; border-left: 3px solid var(--del); padding-left: 12px; }
+.prior dt { font-weight: 600; font-size: .85rem; color: var(--muted); }
+.prior dd { margin: 0 0 6px; }
 #summary { border-top: 2px solid var(--line); padding-top: 24px; }
 #summary-text { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 ui-monospace, Consolas, monospace; }
 #copy { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
@@ -65,6 +69,7 @@ nav a.has-decision::after { content: " · 결정"; color: var(--muted); font-siz
 <li><a href="#D1" class="has-decision">D1 저장 버튼 위치</a></li>
 <li><a href="#D2" class="has-decision">D2 저장 실패 문구</a></li>
 <li><a href="#I3">I3 설정 화면 제목</a></li>
+<li><a href="#D4" class="has-decision">D4 저장 전 확인</a></li>
 </ol>
 </nav>
 
@@ -114,6 +119,31 @@ nav a.has-decision::after { content: " · 결정"; color: var(--muted); font-siz
 <p class="no-decision">결정할 것 없음</p>
 </section>
 
+<section class="item" id="D4" data-name="저장 전 확인" data-changes>
+<h2>D4 저장 전 확인<span class="prior-mark">기존 결정 변경</span></h2>
+<p class="problem">저장할 때마다 확인창이 떠서 반복 입력이 끊긴다.</p>
+<div class="compare">
+<figure class="before"><figcaption>기존</figcaption><div class="mock">저장할까요? <span class="btn">확인</span></div></figure>
+<figure class="after"><figcaption>변경안</figcaption><div class="mock">바로 저장 · <span class="btn">되돌리기</span></div></figure>
+</div>
+<ul class="changes">
+<li class="del">삭제: 저장 확인창</li>
+<li class="add">추가: 되돌리기</li>
+</ul>
+<dl class="prior">
+<dt>기존 결정 (2026-01-15, 설계 결정 D3)</dt><dd>"저장은 확인을 받은 뒤에만 한다"</dd>
+<dt>바뀌는 것</dt><dd>확인 없이 저장하고 되돌리기로 복구</dd>
+<dt>이유</dt><dd>확인창을 읽지 않고 누르는 일이 잦다</dd>
+<dt>바꾸면 잃는 것</dt><dd>되돌리기 기간이 지난 잘못된 저장은 복구할 수 없다</dd>
+</dl>
+<fieldset class="decision">
+<legend>결정</legend>
+<label><input type="radio" name="D4" value="확인창 제거" data-recommended> 확인창 제거<span class="rec">권장</span></label>
+<label><input type="radio" name="D4" value="기존 결정 유지"> 기존 결정 유지</label>
+<p class="reason">권장 이유: 되돌리기가 같은 실수를 더 확실히 막는다.</p>
+</fieldset>
+</section>
+
 <section id="summary">
 <h2>결정 모음</h2>
 <pre id="summary-text"></pre>
@@ -123,10 +153,15 @@ nav a.has-decision::after { content: " · 결정"; color: var(--muted); font-siz
 </main>
 <script>
 function summarize(items) {
-  const decided = items.filter((i) => i.value != null);
-  const lines = decided.map((i) => `${i.id} ${i.name}: ${i.value} (${i.value === i.recommended ? '권장' : '권장 아님'})`);
+  const decided = items.filter((i) => i.value != null || i.recommended != null);
+  const lines = decided.map((i) => (i.value == null ? `${i.id} ${i.name}: 미정` : `${i.id} ${i.name}: ${i.value} (${i.value === i.recommended ? '권장' : '권장 아님'})`));
   if (decided.length && decided.every((i) => i.value === i.recommended)) lines.unshift('권장대로');
   return lines.join('\n');
+}
+
+// 기존 결정을 바꾸는 블록은 소유자가 직접 골라야 승인이다.
+function initial(changesDecision, recommended) {
+  return changesDecision ? null : recommended;
 }
 
 function restore(read, values, recommended) {
@@ -136,7 +171,8 @@ function restore(read, values, recommended) {
 }
 
 if (typeof document !== 'undefined') {
-  const key = (id) => `adk-decide:${location.pathname}:${id}`;
+  // 표시가 없을 때 고른 값은 기존 결정 변경의 승인이 아니다.
+  const key = (s) => `adk-decide:${location.pathname}:${s.id}${s.hasAttribute('data-changes') ? ':changes' : ''}`;
   const blocks = [...document.querySelectorAll('section.item')].map((s) => {
     const radios = [...s.querySelectorAll('input[type=radio]')];
     const rec = radios.find((r) => r.hasAttribute('data-recommended'));
@@ -152,11 +188,11 @@ if (typeof document !== 'undefined') {
   };
   for (const b of blocks) {
     if (!b.radios.length) continue;
-    const v = restore(() => localStorage.getItem(key(b.s.id)), b.radios.map((r) => r.value), b.recommended);
+    const v = restore(() => localStorage.getItem(key(b.s)), b.radios.map((r) => r.value), initial(b.s.hasAttribute('data-changes'), b.recommended));
     for (const r of b.radios) {
       r.checked = r.value === v;
       r.addEventListener('change', () => {
-        try { localStorage.setItem(key(b.s.id), r.value); } catch (e) {}
+        try { localStorage.setItem(key(b.s), r.value); } catch (e) {}
         render();
       });
     }
