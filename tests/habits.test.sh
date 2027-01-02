@@ -29,5 +29,11 @@ for x in '소유자가 세션에서 준 지속 규칙' '어기면 되돌리기 �
   has TC#183 plugins/adk/skills/ship/followup.md '3-3. 반복 지적 승격' "$x"
 done
 
+for f in CLAUDE.md plugins/adk/template/CLAUDE.md; do
+  for x in '고치라는 말 없는 질문·지적은 확인해 답만 하고 그 대상은 안 고친다(고칠 것은 제안)' '"이것만" 은 직전 대상에만' '불만·되묻는 말은' '나머지는 확인 대기' '직전 대상에만 적용하고 다른 작업은 멈추지 않는다' 'merge·배포 지시가 아니다' '읽은 쪽을 먼저 밝히고, 되돌리기 어려운 일이면 묻는다'; do
+    has TC#201 "$f" '자율 범위' "$x"
+  done
+done
+
 [ "$fail" = 0 ] && echo PASS
 exit "$fail"
