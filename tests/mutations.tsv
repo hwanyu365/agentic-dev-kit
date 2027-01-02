@@ -218,3 +218,13 @@ plugins/adk/template/.github/ci-reuse.sh	print (n > 0 && !bad)	  v=$(printf '%s\
 tests/mutation-needed.sh	[ "$rc" -eq 1 ] || exit 0	:	tests/mutation.test.sh
 plugins/adk/template/.claude/hooks/commit-gate.sh	[ "$ev" = " " ] || ev=$(	  :	tests/commit-gate.test.sh
 .github/workflows/test.yml	[ "$EV" = push ] && [ "$RUN" = false ] &&	            [ "$x" = skipped ] && continue	tests/ci-reuse.test.sh
+plugins/adk/hooks/archive-gate.sh	block "인계 대조가	  :	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	[ -z "$dirty" ] || block	:	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	[ -z "$left" ] || block	:	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	grep -q '"session_id" *: *"self"' || exit 0	:	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	grep -q 'handoff\.md' || exit 0	  :	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	= "$common" ] && pass	:	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	pass() {	pass() { exit 0; }	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	if [ -r "$log" ]; then	if true; then	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	tr -d '\r' 2>/dev/null < "$ok"	[ -n "$sid" ] && grep -qxF -- "$sid" "$ok" ||	tests/archive-gate.test.sh
+plugins/adk/hooks/hooks.json	"onFailure":"block"	          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/archive-gate.sh\"" }	tests/archive-gate.test.sh

@@ -10,7 +10,7 @@
 
 ## 2. 목표 및 범위
 
-- In Scope: 스킬 `plugins/adk/skills/handoff/`, 플러그인 SessionStart(`compact`) hook `plugins/adk/hooks/after-compact.sh` 와 `hooks.json`, `/adk:ship` 5 의 판단 자리, 템플릿·adk `CLAUDE.md` 절차 도구 줄, README, `docs/benchmark.md`
+- In Scope: 스킬 `plugins/adk/skills/handoff/`, 플러그인 보관 hook `plugins/adk/hooks/archive-gate.sh`, `skills/ship/cleanup.md`, 플러그인 SessionStart(`compact`) hook `plugins/adk/hooks/after-compact.sh` 와 `hooks.json`, `/adk:ship` 5 의 판단 자리, 템플릿·adk `CLAUDE.md` 절차 도구 줄, README, `docs/benchmark.md`
 - Out of Scope
   - 세션 삭제 → 보관만 한다. 되돌릴 수 있어야 한다.
   - 완전 자동화 실행(`/adk:auto`) 중의 이관 (D4)
@@ -21,7 +21,7 @@
 
 ### 3.1 사용자 스토리
 
-- `US#1` [요구사항] 긴 세션을 이어 가는 저장소 소유자로서, 불필요한 컨텍스트로 품질이 떨어지지 않도록, 세션이 새로 시작할 때를 판단해 새 세션으로 작업을 넘기기를 원한다. → FR#1~FR#8
+- `US#1` [요구사항] 긴 세션을 이어 가는 저장소 소유자로서, 불필요한 컨텍스트로 품질이 떨어지지 않도록, 세션이 새로 시작할 때를 판단해 새 세션으로 작업을 넘기기를 원한다. → FR#1~FR#12
 
 ### 3.2 기능 요구사항
 
@@ -100,6 +100,30 @@
 
   - `/adk:ship` 5 도 merge 뒤에 같은 판단을 하게 한다.
 
+- `FR#9` [요구사항] 대조
+
+  ```
+  Given 새 세션이 인계를 받았다
+  When  일을 시작하기 전이다
+  Then  PR·브랜치·파일이 인계와 맞는지 조회하고 이전 세션 기록의 소유자 메시지와 대조해, 빠진 것의 목록 또는 "빠진 것 없음" 을 보낸다
+  And   빠진 것이 있으면 이전 세션이 인계를 채우고 다시 확인받는다
+  And   소유자의 결정·제약은 원문 그대로 넘긴다
+  And   이전 세션의 감시·백그라운드 명령은 끝내고 이어 볼 것은 새 세션에 알린다
+  ```
+
+- `FR#10` [요구사항] 보관 hook (실패 경로)
+
+  ```
+  Given 새 세션으로 작업을 넘긴 세션이 자기 보관을 한다
+  When  대조가 끝난 기록이 없거나, 커밋하지 않은 변경이 있거나, 지워질 워크트리에 의존성·빌드 산출물이 아닌 무시 파일이 있다
+  Then  PreToolUse hook 이 막고 이유를 알린다
+  And   넘기지 않은 세션의 보관은 막지 않는다. 전사를 읽지 못해 판정할 수 없으면 막는다
+  And   ADK 저장소가 아니면 검사하지 않는다
+  ```
+
+- `FR#11` [요구사항] 새 세션의 제목은 "{기존 세션명} (handoff #N)" 이고, 이미 붙어 있으면 숫자만 올린다.
+- `FR#12` [요구사항] merge 뒤 워크트리에 의존성·빌드 산출물이 아닌 무시 파일이 있으면 지우기 전에 목록을 보여 주고 묻는다.
+
 ### 3.3 비기능 요구사항
 
 - `NFR#1` [요구사항] `handoff/SKILL.md` 는 스킬 본문 크기 상한 안에 둔다.
@@ -126,8 +150,18 @@
 | D5 | 인계 파일은 하나, 잠금 없음 [FR#7] | 세션별 파일, 잠금 파일 | 드문 충돌은 쓰기 직전 다시 읽기로 줄인다. 잠금은 죽은 세션이 남긴다 |
 | D6 | 압축 뒤 알림은 SessionStart(`compact`) [FR#8] | PreCompact 출력에 넣음 | PreCompact 출력은 요약 지시라 압축 뒤 세션이 행동할 근거가 남는다는 보장이 없다 |
 | D7 | 새 세션을 분리한 뒤 보관 [FR#3] | 분리 없이 보관 | 세션을 보관하면 끝났거나 워크트리를 함께 쓰는 하위 세션도 함께 보관된다 |
+| D8 | 인계 여부는 전사의 `start_session` 호출로 판별, 대조 완료는 `.adk/transfer-ok` [FR#10] (agent 기본값) | 세션이 쓰는 이관 표시 파일로 판별 | 표시를 쓰지 않으면 hook 이 아무것도 막지 못한다 |
+| D9 | 통과해도 보관 전에 묻는 D3 유지 [FR#3] (agent 기본값) | 조건 통과 시 묻지 않고 보관 | 기존 결정을 바꾸지 않는다 |
+| D10 | 무시 파일 검사는 hook 입력 `cwd` 의 트리가 linked worktree 일 때만 하고(대조 기록·미커밋 검사는 어디서나), 대조 기록은 통과하면 지움 [FR#10] (agent 기본값) | 기록 유지 | 앱이 그 트리를 지울지는 hook 이 알 수 없다. 기록이 남으면 다음 이관이 대조 없이 통과한다 |
 
-- 막지 못하는 범위: 판단·절차는 스킬 문서의 지시이며 hook 이 강제하지 않는다.
+- 막지 못하는 범위
+  - 판단·절차는 스킬 문서의 지시다. hook 은 보관 한 자리만 막는다.
+  - hook 입력의 `cwd` 를 읽지 못하거나, git 저장소가 아니거나, `CLAUDE.md` 에 자율 범위 절이 없으면 검사하지 않는다.
+  - 이름이 의존성·빌드 산출물(`build`·`out`·`target` 등)인 디렉터리 안의 무시 파일은 보이지 않는다.
+  - `handoff.md` 를 지시에 넣은 `start_session` 이 거부·실패했어도 넘긴 것으로 본다 → 대조 기록을 쓰면 풀린다.
+  - 세션의 워크트리가 아닌 곳을 `cwd` 로 둔 채 보관하면 그 워크트리는 검사하지 않는다.
+  - 백그라운드 작업이 남은 세션의 보관은 앱이 거부한다. 백그라운드 작업이 남았는지와 대조를 실제로 했는지는 hook 이 알 수 없다 → `transfer-ok` 는 세션이 쓴다.
+  - `self` 가 아닌 자기 id 로 보관하거나, 세션을 열 때 지시에 인계 파일 이름이 없으면 통과한다. 앱 화면에서의 보관은 hook 을 거치지 않는다.
 
 ## 7. 테스트 및 검증 기준
 
@@ -137,9 +171,17 @@
 | `TC#171` | `SKILL.md` 에 묻기 → 시작 → 수신 확인 → 분리 → 보관 순서, 도구 없음 안내, 실패 시 보관하지 않음, 자동 실행 중 이관 안 함 | [FR#3, FR#4, FR#5, FR#6, D3, D4, D7] | `tests/handoff.test.sh` |
 | `TC#172` | SessionStart(compact) hook: ADK 저장소면 판단 한 줄, 아니거나 자동 실행 중이면 무출력, 끝난 실행 뒤에는 출력. `hooks.json` 에 `compact` matcher 로 등록 | [FR#8, D6] | `tests/after-compact.test.sh` |
 | `TC#173` | `/adk:ship` merge 뒤 정리에 이관 판단 | [FR#8] | `tests/handoff.test.sh` |
+| `TC#194` | 인계하지 않은 세션, 다른 세션을 보관하면 통과 | [FR#10, D8] | `tests/archive-gate.test.sh` |
+| `TC#195` | 대조 기록이 없거나 다른 세션의 것이거나 전사를 읽지 못하면 막음, 있으면 통과 | [FR#10, D8] | `tests/archive-gate.test.sh` |
+| `TC#196` | 커밋하지 않은 변경, 워크트리의 무시 파일은 막고, 의존성 산출물·main 클론의 무시 파일은 통과 | [FR#10] | `tests/archive-gate.test.sh` |
+| `TC#197` | `hooks.json` 에 보관 matcher 와 `onFailure: block` | [FR#10] | `tests/archive-gate.test.sh` |
+| `TC#198` | `SKILL.md` 에 대조·원문·제목·감시 인계·기록 | [FR#9, FR#11, D9] | `tests/archive-gate.test.sh` |
+| `TC#199` | `cleanup.md` 가 지우기 전에 무시 파일을 보이고 물음 | [FR#12] | `tests/archive-gate.test.sh` |
+| `TC#200` | 데스크톱 앱에서 hook 이 실제 보관 호출을 막고 통과시킨다 | [FR#10] | (수동) 플러그인 갱신 뒤 |
 | `TC#174` | 데스크톱 앱에서 시작 → 수신 → 분리 → 보관이 실제로 동작하고 새 세션이 남는다 | [FR#3, D7] | (수동) 소유자 허락 뒤 시험 세션으로 |
 
 
 ## 부록. 변경 이력
 
+- GH-157: 새 세션의 대조, 보관 hook, 세션 제목, 무시 파일 확인
 - GH-149: 세션 이관 판단과 절차 정의
