@@ -206,6 +206,7 @@ has() { grep -qF -- "$2" "$R/plugins/adk/skills/$1" || { echo "FAIL TC#189 $1: '
 for w in '설계 결정(`D#`)·handoff 의 결정·관련 이슈' '"기존 결정 변경"' '바꾸면 잃는 것' '무엇을 복구하던 경로' '빼도 되는 전제' '깨지는 경우' '`merge` 여도 묻는다' '승인된 것으로 보지 않고 다시 묻는다'; do has spec/SKILL.md "$w"; done
 for w in 'data-changes' '미정'; do has decide/SKILL.md "$w"; done
 has auto/cycle.md '기존 결정을 바꾸는 권장안'
+has spec/SKILL.md '"먼저 묻는 예외"(기존 결정 변경,'
 for w in '기존 결정 대조를 따른다' '"미정" 항목은 다시 묻는다'; do has decide/SKILL.md "$w"; done
 has tdd/SKILL.md '승인된 것으로 보지 않고 다시 묻는다'
 for f in CLAUDE.md plugins/adk/template/CLAUDE.md; do grep -qF '  - 기존 결정을 바꾸는 선택' "$R/$f" || { echo "FAIL TC#189 $f: 먼저 묻는 예외 없음"; fail=1; }; done
