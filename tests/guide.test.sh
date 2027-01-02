@@ -29,14 +29,14 @@ run commit '{"session_id":"s2","tool_input":{"command":"git commit"}}'; [ -n "$o
 run commit '{"session_id":"s1","agent_id":"a7","tool_input":{"command":"git commit"}}'; [ -n "$out" ] || ng "TC#176 서브에이전트"
 run commit "$in1"; [ -z "$out" ] || ng "TC#176 서브에이전트 뒤 main"
 # 명령 안의 글자는 세션 ID 로 읽지 않는다
-run commit '{"session_id":"s1","tool_input":{"command":"echo \"session_id\":\"s9\""}}'; [ -z "$out" ] || ng "TC#176 명령 안의 session_id"
+run commit '{"session_id":"s1","tool_input":{"command":"git commit -m \"session_id\":\"s9\""}}'; [ -z "$out" ] || ng "TC#176 명령 안의 session_id"
 # NFR#1 상태는 작업 트리 밖
 [ -z "$(find "$d/proj" -type f -newer "$d/proj/.claude/guides/merge.md")" ] || ng "TC#176 작업 트리에 상태 파일"
 
 # TC#177 압축 뒤에는 그 세션만 다시 넣는다
 run reset '{"session_id":"s1","source":"compact"}'; [ "$rc" = 0 ] && [ -z "$out" ] || ng "TC#177 reset"
 run commit "$in1"; [ -n "$out" ] || ng "TC#177 압축 뒤"
-run commit '{"session_id":"s2","tool_input":{}}'; [ -z "$out" ] || ng "TC#177 다른 세션 유지"
+run commit '{"session_id":"s2","tool_input":{"command":"git commit"}}'; [ -z "$out" ] || ng "TC#177 다른 세션 유지"
 
 # TC#178 문서가 없거나 입력을 읽지 못하면 막지 않고 알린다
 run pr '{"session_id":"s1","tool_input":{"command":"gh pr create"}}'; [ "$rc" = 0 ] && case $(ctx) in *"pr.md"*"넣지 못"*) true ;; *) false ;; esac || ng "TC#178 문서 없음"
@@ -49,6 +49,7 @@ other='{"session_id":"s3","tool_input":{"command":"python - <<EOF\\nEOF"}}'
 for n in commit pr merge; do run $n "$other"; [ "$rc" = 0 ] && [ -z "$out" ] || ng "TC#182 $n 해당 없는 명령"; done
 run commit '{"session_id":"s3","tool_input":{"command":"git -C x commit -m y"}}'; [ -n "$out" ] || ng "TC#182 그 뒤의 커밋"
 run merge '{"session_id":"s3","tool_input":{"command":"x=$(date); gh stack merge 3 --squash"}}'; [ -n "$out" ] || ng "TC#182 스택 merge"
+run pr '{"session_id":"s3","tool_input":{"command":"gh stack merge 3 --squash"}}'; [ -n "$out" ] || ng "TC#182 스택 merge 의 pr 문서"
 
 # TC#179 등록과 문서의 짝
 (cd "$A" && "$py" - <<'PY') || { echo "FAIL TC#179"; failed; }

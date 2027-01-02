@@ -70,7 +70,7 @@
 
   ```
   Given Claude Code 가 명령을 하위 명령으로 나누지 못해 if 조건 없이 hook 을 부른다
-  When  명령에 그 문서를 부르는 작업의 글자가 없다
+  When  hook 입력에 그 문서를 부르는 작업의 글자가 없다
   Then  문서를 넣지 않고 넣었다는 표시도 남기지 않는다
   ```
 
@@ -89,7 +89,7 @@
 | `merge.md` | merge 게이트의 해석 규칙과 막지 못하는 범위 | `gh pr merge`, `gh stack merge` |
 
 - 등록은 `settings.json` 의 `if` 조건이다 → 문서와 명령의 짝이 한 곳에 있고, 해당 없는 단순 명령에서는 hook 프로세스가 뜨지 않는다.
-- Claude Code 는 명령을 하위 명령으로 나누지 못하면 `if` 를 적용하지 않고 hook 을 부른다 [as-built: https://code.claude.com/docs/en/hooks "it runs your hook without applying the pattern"] → `guide.sh` 가 글자를 한 번 더 확인한다 [FR#6].
+- Claude Code 는 명령을 하위 명령으로 나누지 못하면 `if` 를 적용하지 않고 hook 을 부른다 [as-built: https://code.claude.com/docs/en/hooks "it runs your hook without applying the pattern"] → `guide.sh` 가 글자를 한 번 더 확인한다 [FR#6]. 입력 전체를 보므로 설명·경로에 그 글자가 있으면 더 넣을 수 있다.
 - 상태: `${TMPDIR:-/tmp}/adk-guide/<session_id>/<agent_id 또는 main>-<문서>`
 - 압축 뒤 SessionStart(`compact`)가 그 세션의 상태를 지운다 [FR#3].
 
