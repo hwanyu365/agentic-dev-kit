@@ -27,7 +27,7 @@ disable-model-invocation: true
 | `{{PROJECT}}` | 프로젝트 이름 | 저장소 이름 |
 | `{{SUMMARY}}` | 한 줄 설명 (누가, 무엇을, 왜) | — |
 | `{{OWNER_REPO}}` | GitHub `owner/repo` | `gh repo view --json nameWithOwner` |
-| `{{SITUATIONS}}` | 항상 확인할 상황(배포 형태에 맞는 것): 이전·다음 버전 업데이트 / 시뮬레이터·가상 환경 / 플랫폼별 차이 / 데이터 내보내기·가져오기 / 초기화 | 해당하는 것만, 없으면 절 삭제 |
+| `{{SITUATIONS}}` | 항상 확인할 상황(배포 형태에 맞는 것): 이전·다음 버전 업데이트 / 시뮬레이터·가상 환경 / 플랫폼별 차이 / 데이터 내보내기·가져오기 / 초기화 | 해당하는 것만, 없으면 절 없음 |
 | `{{STACK}}` | 언어·프레임워크·주요 의존성과 선택 이유 | 코드에서 읽은 값 |
 | `{{VERIFY_CMD}}` | 로컬과 CI 가 같이 돌릴 검증 명령 (lint + 타입 + 테스트). `CLAUDE.md`·`ci.yml`·`.claude/hooks/verify.sh` 에 들어간다 | 스택 관례 |
 | `{{VERIFY_ALLOWED_TOOLS}}` | 검증 명령의 Claude 권한 패턴 | `&&` 로 이은 하위 명령마다 정확히 일치하는 `Bash(<하위 명령>)` 하나씩 (앞부분 와일드카드는 publish·install 까지 연다) |
@@ -47,7 +47,7 @@ disable-model-invocation: true
 
 - 템플릿을 복사하고 자리표시자를 치환한다.
   - `{{STACK}}` 이 여러 항목이면 첫 항목이 `- {{STACK}}` 줄을 대신하고, 나머지는 같은 깊이의 글머리로 잇는다.
-  - `{{SITUATIONS}}` 는 상황마다 글머리 하나로 치환한다. 고른 것이 없으면 "항상 확인할 상황" 절을 통째로 지운다.
+  - `{{SITUATIONS}}` 는 상황마다 글머리 하나로 치환한다. 고른 것이 없으면 "항상 확인할 상황" 절을 통째로 `<!-- 항상 확인할 상황: 없음 -->` 한 줄로 바꾼다.
   - `{{CI_SETUP}}` 은 YAML 주석 줄 `# {{CI_SETUP}}` 전체를 step 들로 바꾼다. 들여쓰기는 주변 step 에 맞춘다.
   - `{{RELEASE_CMD}}` 가 `name`·`env` 를 가진 step 여러 개면 `- run: |` 와 `{{RELEASE_CMD}}` 두 줄을 그 step 들로 바꾼다.
   - `{{CI_SETUP}}`·`{{RELEASE_CMD}}` 로 들어가는 step 의 action 은 템플릿 step 과 같이 커밋 SHA 로 고정하고 버전을 주석으로 단다 → 태그는 옮겨질 수 있다.

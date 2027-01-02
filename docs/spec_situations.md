@@ -21,7 +21,8 @@
   Given /adk:init 인터뷰
   When  제품의 배포 형태를 정한다
   Then  후보(이전·다음 버전 업데이트, 시뮬레이터·가상 환경, 플랫폼별 차이, 데이터 내보내기·가져오기, 초기화) 중 해당하는 상황만 CLAUDE.md "항상 확인할 상황" 절에 남긴다
-  And   목록이 비면 절을 만들지 않는다
+  And   목록이 비면 절을 만들지 않고 `<!-- 항상 확인할 상황: 없음 -->` 한 줄을 둔다
+  And   `/adk:init --update` 는 절도 그 줄도 없을 때만 묻는다
   ```
 
 - `FR#2` [요구사항]
@@ -51,7 +52,7 @@
 
 | 상황 | 영향·대응 TC 또는 영향 없음과 이유 |
 | --- | --- |
-| 이전 버전 틀을 적용한 저장소의 `/adk:init --update` | 새 자리표시자를 `update.md` 읽는 곳에 두고 절이 없으면 묻는다 (TC#184) |
+| 이전 버전 틀을 적용한 저장소의 `/adk:init --update` | 새 자리표시자를 `update.md` 읽는 곳에 두고 절도 "없음" 줄도 없을 때만 묻는다 (TC#184) |
 | 지원 플랫폼별 차이 | 영향 없음 → 문서 문구와 POSIX sh 렌더만 바뀌고, 렌더는 CI 의 gawk·mawk·BSD awk 에서 돈다 |
 
 | D | 결정 | 기각한 대안 | 근거 |
@@ -63,7 +64,7 @@
 
 | TC | 대상 | Then | 비고 |
 | --- | --- | --- | --- |
-| TC#184 | FR#1 | init 표에 후보와 절 삭제 규칙, `update.md` 에 읽는 곳, 렌더한 `CLAUDE.md` 에 절과 값 | `tests/situations.test.sh` |
+| TC#184 | FR#1 | init 표에 후보와 빈 목록의 "없음" 줄, `update.md` 의 읽는 곳과 묻는 조건, 렌더한 `CLAUDE.md` 에 절과 값 | `tests/situations.test.sh` |
 | TC#185 | FR#2 FR#4 D1 | `/adk:spec` 2 가 묻기 전에 대조, 4 가 빠짐·이유 없음을 막음 | `tests/situations.test.sh` |
 | TC#186 | FR#3 FR#4 | `/adk:verify` 3 과 두 PR 템플릿에 상황별 결과 | `tests/situations.test.sh` |
 

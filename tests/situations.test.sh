@@ -12,9 +12,10 @@ has() { # TC 파일 절 고정문자열
 S=plugins/adk/skills
 
 has TC#184 $S/init/SKILL.md '2. 인터뷰' '| `{{SITUATIONS}}` |'
-has TC#184 $S/init/SKILL.md '2. 인터뷰' '해당하는 것만, 없으면 절 삭제'
-has TC#184 $S/init/SKILL.md '3. 적용' '절을 통째로 지운다'
+has TC#184 $S/init/SKILL.md '2. 인터뷰' '해당하는 것만, 없으면 절 없음'
+has TC#184 $S/init/SKILL.md '3. 적용' '절을 통째로 `<!-- 항상 확인할 상황: 없음 -->` 한 줄로 바꾼다'
 grep -qF '| `{{SITUATIONS}}` |' "$R/$S/init/update.md" || { echo "FAIL TC#184 update.md 읽는 곳 없음"; failed; }
+for w in '`<!-- 항상 확인할 상황: 없음 -->` 줄이 있으면 없음' '절도 그 줄도 없으면'; do grep -qF -- "$w" "$R/$S/init/update.md" || { echo "FAIL TC#184 update.md: $w 없음"; failed; }; done
 sh "$R/tests/render.sh" "$d/r" || { echo "FAIL TC#184 렌더 실패"; exit 1; }
 section '항상 확인할 상황' "$d/r/CLAUDE.md" | grep -qF -- '- 이전 버전에서 업데이트' || { echo "FAIL TC#184 렌더 CLAUDE.md 에 목록 없음"; failed; }
 
