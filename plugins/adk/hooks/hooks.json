@@ -25,11 +25,7 @@
       {
         "matcher": "mcp__ccd_session_mgmt__archive_session",
         "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/archive-gate.sh\"",
-            "onFailure": "block"
-          }
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/archive-gate.sh\"", "onFailure":"block" }
         ]
       },
       {

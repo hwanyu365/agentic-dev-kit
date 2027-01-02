@@ -224,3 +224,7 @@ plugins/adk/hooks/archive-gate.sh	[ -z "$left" ] || block	:	tests/archive-gate.t
 plugins/adk/hooks/archive-gate.sh	grep -q '"session_id" *: *"self"' || exit 0	:	tests/archive-gate.test.sh
 plugins/adk/hooks/archive-gate.sh	grep -q 'handoff\.md' || exit 0	  :	tests/archive-gate.test.sh
 plugins/adk/hooks/archive-gate.sh	= "$common" ] && pass	:	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	pass() {	pass() { exit 0; }	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	if [ -r "$log" ]; then	if true; then	tests/archive-gate.test.sh
+plugins/adk/hooks/archive-gate.sh	tr -d '\r' 2>/dev/null < "$ok"	[ -n "$sid" ] && grep -qxF -- "$sid" "$ok" ||	tests/archive-gate.test.sh
+plugins/adk/hooks/hooks.json	"onFailure":"block"	          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/archive-gate.sh\"" }	tests/archive-gate.test.sh
